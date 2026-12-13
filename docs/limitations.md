@@ -1,7 +1,4 @@
----
 
-### 4. `docs/limitations.md`
-```markdown
 # Dataset & Pipeline Limitations
 
 ## 1. Synthetic Lab Traffic vs. Production Networks
