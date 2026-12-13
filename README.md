@@ -51,9 +51,30 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-## Reproducing results
+## Reproducing Results
 
-Coming soon: the exact commands will be added once the pipeline is finished.
+1. **Set up the virtual environment and install dependencies:**
+   * **Windows (PowerShell):**
+     ```powershell
+     python -m venv .venv
+     .\.venv\Scripts\activate
+     pip install -r requirements.txt
+     ```
+   * **macOS / Linux:**
+     ```bash
+     python3 -m venv .venv
+     source .venv/bin/activate
+     pip install -r requirements.txt
+     ```
+
+2. **Download the raw datasets** into `data/raw/cicids2017/` and `data/raw/unsw-nb15/` following the exact steps in [`docs/data.md`](docs/data.md).
+
+3. **Run the preprocessing, harmonization, and split pipeline in order:**
+   ```bash
+   python src/preprocess_cicids2017.py
+   python src/preprocess_unsw_nb15.py
+   python src/harmonize.py
+   python src/splits.py
 
 ## Limitations
 
