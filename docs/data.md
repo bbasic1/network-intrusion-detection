@@ -42,13 +42,13 @@
   * **Cleaned (`data/processed/cicids2017_clean.parquet`):** 1,715,198 rows × 87 columns (after stripping header whitespace, dropping 5 `BENIGN` rows with `inf` in `Flow Bytes/s` and `Flow Packets/s`, dropping 8 identifier/leakage columns, removing 384,745 pure behavioral duplicates, and dropping 28 rows with conflicting binary labels)
 * **Class Counts:**
   * **Binary (`y_binary`) — Raw:** `0` (Benign): 1,582,566 | `1` (Attack): 517,410
-  * **Multiclass (`y_multi` after merging tiny/web classes):** Consolidated 27 raw labels into 13 modeling classes (merging `Web Attack - Brute Force`, `XSS`, and `SQL Injection` into `WebAttack`; attempted web attacks into `WebAttack - Attempted`; and `< 100`-row classes `Heartbleed`, `Infiltration`, `Infiltration - Attempted`, `DoS GoldenEye - Attempted`, `FTP-Patator - Attempted`, and `SSH-Patator - Attempted` into `Other`).
+  * **Multiclass (`y_multi` after merging tiny/web classes):** Consolidated 27 raw labels into 14 modeling classes (merging `Web Attack - Brute Force`, `XSS`, and `SQL Injection` into `WebAttack`; `Heartbleed` and `Infiltration` into `Other`; and every `... - Attempted` label into one `Attempted` class). See `docs/assumptions.md` for the full list.
 * **Known Label & Data Problems:**
   * Leading whitespace on raw column names.
   * 5 `BENIGN` rows with `Flow Duration == 0` causing `inf` values in `Flow Bytes/s` and `Flow Packets/s`.
   * Broken double-space character in raw Web Attack labels (`Web Attack  Brute Force`, `Web Attack  XSS`, `Web Attack  Sql Injection`).
   * Severe class imbalance (Monday is 100% benign; rare classes like `Heartbleed` have 11 raw rows and `Web Attack - SQL Injection` have 13 raw rows).
-  * Includes `- Attempted` labels introduced by Engelen et al. (2021) for unsuccessful attack flows (retained with `y_binary = 1`).
+  * Includes `- Attempted` labels introduced by Engelen et al. (2021) for unsuccessful attack flows (merged into one `Attempted` class; `y_binary = 1` by default, configurable via `ATTEMPTED_IS_ATTACK`).
 
 ---
 
@@ -59,7 +59,7 @@
 * **How & When Generated:** Generated in 2015 using the IXIA PerfectStorm traffic generator to blend modern normal network traffic with 9 synthetic attack families (`Fuzzers`, `Analysis`, `Backdoor`, `DoS`, `Exploits`, `Generic`, `Reconnaissance`, `Shellcode`, `Worms`), with 49 flow features extracted via Argus and Bro-IDS.
 * **Size Before & After Cleaning:**
   * **Raw (Combined Train + Test):** 257,673 rows × 45 columns (175,341 official train + 82,332 official test; 92.23 MB in memory)
-  * **Cleaned (`data/processed/unsw_nb15_clean.parquet`):** 154,751 rows × 46 columns (after stripping whitespace, normalizing `Backdoors` → `Backdoor`, dropping `id` and raw target columns, deduplicating 102,452 exact duplicates within official splits, and dropping 470 rows with conflicting binary labels)
+  * **Cleaned (`data/processed/unsw_nb15_clean.parquet`):** 154,751 rows × 46 columns (after stripping whitespace, normalizing `Backdoors` → `Backdoor`, dropping `id` and raw target columns, deduplicating 102,452 exact duplicates within official splits, and dropping 470 rows with conflicting binary labels). Note: the pipeline now also drops official test rows that duplicate official train rows, so re-run `preprocess_unsw_nb15.py` for the current cleaned row count.
 * **Class Counts (Raw):**
   * **Binary (`y_binary`):** `0` (Normal): 93,000 | `1` (Attack): 164,673
   * **Multiclass (`y_multi`):** `Normal`: 93,000 | `Generic`: 58,871 | `Exploits`: 44,525 | `Fuzzers`: 24,246 | `DoS`: 16,353 | `Reconnaissance`: 13,987 | `Analysis`: 2,677 | `Backdoor`: 2,329 | `Shellcode`: 1,511 | `Worms`: 174

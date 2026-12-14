@@ -18,8 +18,6 @@ def build_common_table(
     bwd_pkts: pd.Series,
     fwd_bytes: pd.Series,
     bwd_bytes: pd.Series,
-    fwd_pkt_len_mean: pd.Series,
-    bwd_pkt_len_mean: pd.Series,
     dataset: str,
     y_binary: pd.Series,
 ) -> pd.DataFrame:
@@ -35,8 +33,12 @@ def build_common_table(
             "bwd_pkts": bwd_pkts.astype("float32"),
             "fwd_bytes": fwd_bytes.astype("float32"),
             "bwd_bytes": bwd_bytes.astype("float32"),
-            "fwd_pkt_len_mean": fwd_pkt_len_mean.astype("float32"),
-            "bwd_pkt_len_mean": bwd_pkt_len_mean.astype("float32"),
+            "fwd_pkt_len_mean": (
+                fwd_bytes.astype("float64") / fwd_pkts.astype("float64").clip(lower=1)
+            ).astype("float32"),
+            "bwd_pkt_len_mean": (
+                bwd_bytes.astype("float64") / bwd_pkts.astype("float64").clip(lower=1)
+            ).astype("float32"),
             # Derived features computed identically on both sides from the base columns above
             "bytes_per_s": (total_bytes / dur_safe).astype("float32"),
             "packets_per_s": (total_pkts / dur_safe).astype("float32"),
@@ -58,8 +60,6 @@ cic_common = build_common_table(
     bwd_pkts=cic["Total Bwd packets"],
     fwd_bytes=cic["Total Length of Fwd Packet"] + cic["Fwd Header Length"],
     bwd_bytes=cic["Total Length of Bwd Packet"] + cic["Bwd Header Length"],
-    fwd_pkt_len_mean=cic["Fwd Packet Length Mean"],
-    bwd_pkt_len_mean=cic["Bwd Packet Length Mean"],
     dataset="cic",
     y_binary=cic["y_binary"],
 )
@@ -73,8 +73,6 @@ unsw_common = build_common_table(
     bwd_pkts=unsw["dpkts"],
     fwd_bytes=unsw["sbytes"],
     bwd_bytes=unsw["dbytes"],
-    fwd_pkt_len_mean=unsw["smean"],
-    bwd_pkt_len_mean=unsw["dmean"],
     dataset="unsw",
     y_binary=unsw["y_binary"],
 )
