@@ -74,6 +74,17 @@ if conflict_mask.any():
     print(f"Dropping {int(conflict_mask.sum()):,} rows with conflicting binary labels")
     df = df[~conflict_mask].reset_index(drop=True)
 
+# 6c. Drop official test rows that also appear in the official train set
+train_keys = pd.MultiIndex.from_frame(
+    df.loc[df["official_split"].eq("train"), feature_cols]
+)
+is_test = df["official_split"].eq("test")
+test_keys = pd.MultiIndex.from_frame(df.loc[is_test, feature_cols])
+overlap = np.zeros(len(df), dtype=bool)
+overlap[np.where(is_test)[0]] = test_keys.isin(train_keys)
+print(f"Dropping {int(overlap.sum()):,} test rows that also appear in the official train set")
+df = df[~overlap].reset_index(drop=True)
+
 # 7. Add dataset metadata and downcast numeric columns to float32 / int32
 df["dataset"] = "unsw"
 for col in df.select_dtypes(include=["float64"]).columns:
@@ -83,3 +94,4 @@ for col in df.select_dtypes(include=["int64"]).columns:
 
 df.to_parquet(OUT_PATH, index=False)
 print(f"Saved {OUT_PATH}: {df.shape[0]:,} rows, {df.shape[1]} cols")
+print(df.groupby(["official_split", "y_multi"]).size().unstack(0, fill_value=0).to_string())

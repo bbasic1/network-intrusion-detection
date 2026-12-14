@@ -77,11 +77,15 @@ def generate_all_splits() -> None:
     )
     _save_indices("unsw_official", u_tr, u_va, unsw_test)
 
-    # 3. cic_time: Mon-Wed train (last 15% of Mon-Wed rows as val), Thu-Fri test (binary only)
+    # 3. cic_time: Mon-Wed train (stratified 15% val), Thu-Fri test (binary only)
     mon_wed = np.where(cic["day"].isin(["Monday", "Tuesday", "Wednesday"]))[0]
     thu_fri = np.where(cic["day"].isin(["Thursday", "Friday"]))[0]
-    cut = int(len(mon_wed) * 0.85)
-    t_tr, t_va = mon_wed[:cut], mon_wed[cut:]
+    t_tr, t_va = train_test_split(
+        mon_wed,
+        test_size=0.15,
+        random_state=SEED,
+        stratify=cic.iloc[mon_wed]["y_binary"],
+    )
     _save_indices("cic_time", t_tr, t_va, thu_fri)
 
     # 4. cross_cic_to_unsw: all CIC (85% train / 15% val stratified by y_binary), all UNSW test
@@ -112,24 +116,14 @@ def generate_all_splits() -> None:
         "cross_cic_to_unsw",
         "cross_unsw_to_cic",
     ]:
-        X_tr, y_tr, X_va, y_va, X_te, y_te = load_split(split_name)
-        is_binary = y_tr.dtype != object
+        X_tr, y_tr, X_va, y_va, X_te, y_te = load_split(split_name, target="y_binary")
         summary[split_name] = {
             "train_rows": int(len(y_tr)),
             "val_rows": int(len(y_va)),
             "test_rows": int(len(y_te)),
-            "train_attack_rate": round(
-                float((y_tr == 1).mean())
-                if is_binary
-                else float((y_tr != "BENIGN").mean()),
-                4,
-            ),
-            "test_attack_rate": round(
-                float((y_te == 1).mean())
-                if is_binary
-                else float((y_te != "BENIGN").mean()),
-                4,
-            ),
+            "train_attack_rate": round(float(y_tr.mean()), 4),
+            "val_attack_rate": round(float(y_va.mean()), 4),
+            "test_attack_rate": round(float(y_te.mean()), 4),
         }
 
     (SPLITS_DIR / "split_summary.json").write_text(json.dumps(summary, indent=2))
@@ -211,6 +205,9 @@ def load_split(name: str, sample_frac: float | None = None, target: str | None =
     assert (
         df.iloc[train_idx]["y_binary"].nunique() == 2
     ), f"Train split missing a binary class in {name}"
+    assert (
+        df.iloc[val_idx]["y_binary"].nunique() == 2
+    ), f"Val split missing a binary class in {name}"
     assert (
         df.iloc[test_idx]["y_binary"].nunique() == 2
     ), f"Test split missing a binary class in {name}"

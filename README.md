@@ -75,6 +75,7 @@ pip install -r requirements.txt
    python src/preprocess_unsw_nb15.py
    python src/harmonize.py
    python src/splits.py
+   ```
 
 ## Limitations
 

@@ -9,10 +9,14 @@ OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"]
 
+ATTEMPTED_IS_ATTACK = True
+
 # 1. Load daily files in chronological order and tag with day metadata
 dfs = []
 for day in DAYS:
-    day_files = sorted(RAW_DIR.glob(f"{day}*.csv"))
+    day_files = sorted(
+        p for p in RAW_DIR.glob("*.csv") if p.name.lower().startswith(day.lower())
+    )
     for f in day_files:
         tmp = pd.read_csv(f, encoding="latin1", low_memory=False)
         tmp.columns = tmp.columns.str.strip()
@@ -25,6 +29,14 @@ if not dfs:
     )
 
 df = pd.concat(dfs, ignore_index=True)
+
+if "Timestamp" in df.columns:
+    df["_ts"] = pd.to_datetime(df["Timestamp"], errors="coerce", format="mixed")
+    df["_day_order"] = df["day"].map({d: i for i, d in enumerate(DAYS)})
+    df = df.sort_values(["_day_order", "_ts"], kind="stable").drop(
+        columns=["_ts", "_day_order"]
+    )
+    df = df.reset_index(drop=True)
 
 # 2. Clean target labels & build y_binary and y_multi
 df["Label"] = (
@@ -40,24 +52,23 @@ df["Label"] = (
     )
 )
 
-df["y_binary"] = (~df["Label"].eq("BENIGN")).astype("int32")
+is_attempted = df["Label"].str.endswith("- Attempted")
+is_attack = ~df["Label"].eq("BENIGN")
+if not ATTEMPTED_IS_ATTACK:
+    is_attack &= ~is_attempted
+df["y_binary"] = is_attack.astype("int32")
 
-# Merge web attacks into WebAttack / WebAttack - Attempted, and tiny (<100 row) classes into Other
 multi_map = {
     "Web Attack - Brute Force": "WebAttack",
     "Web Attack - XSS": "WebAttack",
     "Web Attack - SQL Injection": "WebAttack",
-    "Web Attack - Brute Force - Attempted": "WebAttack - Attempted",
-    "Web Attack - XSS - Attempted": "WebAttack - Attempted",
-    "Web Attack - SQL Injection - Attempted": "WebAttack - Attempted",
     "Heartbleed": "Other",
     "Infiltration": "Other",
-    "Infiltration - Attempted": "Other",
-    "FTP-Patator - Attempted": "Other",
-    "SSH-Patator - Attempted": "Other",
-    "DoS GoldenEye - Attempted": "Other",
 }
 df["y_multi"] = df["Label"].replace(multi_map)
+df.loc[is_attempted, "y_multi"] = "Attempted"
+if not ATTEMPTED_IS_ATTACK:
+    df.loc[is_attempted, "y_multi"] = "BENIGN"
 
 # 3. Replace inf with NaN and drop rows with NaN/inf
 num_cols = df.select_dtypes(include=[np.number]).columns
@@ -117,3 +128,4 @@ for col in df.select_dtypes(include=["int64"]).columns:
 
 df.to_parquet(OUT_PATH, index=False)
 print(f"Saved {OUT_PATH}: {df.shape[0]:,} rows, {df.shape[1]} cols")
+print(df["y_multi"].value_counts().to_string())
