@@ -224,3 +224,8 @@ data/raw/*
 data/processed/*
 !data/raw/.gitkeep
 !data/processed/.gitkeep
+
+# trained models and raw predictions (large; regenerate with src/train.py)
+models/*
+!models/.gitkeep
+reports/results/**/predictions.npz

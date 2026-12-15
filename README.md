@@ -77,6 +77,14 @@ pip install -r requirements.txt
    python src/splits.py
    ```
 
+4. **Train and evaluate the models** (Logistic Regression, Random Forest, XGBoost, MLP):
+   ```bash
+   python src/train.py --all --sample-frac 0.1
+   ```
+   `--sample-frac` sets the share of training rows used (validation and test sets always stay full size).
+   Results land in `reports/results/` (`summary.md`, metrics, confusion matrices, PR curves) and
+   fitted models in `models/` (not tracked). See [`docs/modeling.md`](docs/modeling.md) for all options.
+
 ## Limitations
 
 Data representativeness, bias, licenses, privacy, and deployment limits are documented in `docs/`. Results come from offline evaluation on public datasets, not from validation in a real network.
