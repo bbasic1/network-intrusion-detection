@@ -28,6 +28,8 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+from scipy.optimize import minimize
+from sklearn.isotonic import IsotonicRegression
 
 EPS = 1e-6
 N_BINS = 15
@@ -111,3 +113,99 @@ def binary_calibration_metrics(y: np.ndarray, p: np.ndarray, n_bins: int = N_BIN
         "mean_p": float(np.mean(p)),
         "attack_rate": float(np.mean(y)),
     }
+
+
+# ---------------------------------------------------------------------------
+# Binary calibrators: fit(p, y) on validation rows, transform(p) anywhere
+# ---------------------------------------------------------------------------
+
+
+def _logit(p: np.ndarray) -> np.ndarray:
+    p = _clip(p)
+    return np.log(p) - np.log1p(-p)
+
+
+def _sigmoid(z: np.ndarray) -> np.ndarray:
+    return 1.0 / (1.0 + np.exp(-z))
+
+
+class PlattCalibrator:
+    """q = sigmoid(a * logit(p) + b), fitted by maximum likelihood.
+
+    Uses Platt's smoothed targets (N+ + 1) / (N+ + 2) and 1 / (N- + 2) so that a
+    perfectly separated validation set does not push the scores to exactly 0 or 1.
+    """
+
+    name = "platt"
+
+    def fit(self, p: np.ndarray, y: np.ndarray) -> "PlattCalibrator":
+        z = _logit(p)
+        y = np.asarray(y)
+        n_pos, n_neg = int(y.sum()), int(len(y) - y.sum())
+        t = np.where(y == 1, (n_pos + 1) / (n_pos + 2), 1 / (n_neg + 2))
+
+        def nll(w):
+            s = w[0] * z + w[1]
+            # log(1 + e^s) - t * s, written to stay finite for large |s|
+            loss = np.logaddexp(0, s) - t * s
+            q = _sigmoid(s)
+            grad = np.array([np.mean((q - t) * z), np.mean(q - t)])
+            return float(np.mean(loss)), grad
+
+        res = minimize(nll, x0=np.array([1.0, 0.0]), jac=True, method="L-BFGS-B")
+        self.a_, self.b_ = (float(v) for v in res.x)
+        return self
+
+    def transform(self, p: np.ndarray) -> np.ndarray:
+        return _sigmoid(self.a_ * _logit(p) + self.b_)
+
+
+class IsotonicCalibrator:
+    """Non-parametric monotone mapping from score to probability."""
+
+    name = "isotonic"
+
+    def fit(self, p: np.ndarray, y: np.ndarray) -> "IsotonicCalibrator":
+        self.iso_ = IsotonicRegression(y_min=0.0, y_max=1.0, out_of_bounds="clip")
+        self.iso_.fit(np.asarray(p, dtype=np.float64), np.asarray(y, dtype=np.float64))
+        return self
+
+    def transform(self, p: np.ndarray) -> np.ndarray:
+        return self.iso_.predict(np.asarray(p, dtype=np.float64))
+
+
+class PriorCorrection:
+    """Undo balanced class weights: move the odds from the training prior to the real one.
+
+    With balanced sample weights the model is trained as if attacks made up
+    ``train_prior`` = 50% of the flows. Bayes' rule gives the probability under the
+    real attack rate pi:  odds_real = odds_model * (pi / (1 - pi)) / (0.5 / 0.5).
+    Only pi is estimated (from the labels passed to fit); the shape of the score is kept.
+    """
+
+    name = "prior"
+
+    def __init__(self, train_prior: float = 0.5):
+        self.train_prior = train_prior
+
+    def fit(self, p: np.ndarray, y: np.ndarray) -> "PriorCorrection":
+        self.prior_ = float(np.clip(np.mean(y), EPS, 1 - EPS))
+        tp = self.train_prior
+        self.shift_ = np.log(self.prior_ / (1 - self.prior_)) - np.log(tp / (1 - tp))
+        return self
+
+    def transform(self, p: np.ndarray) -> np.ndarray:
+        return _sigmoid(_logit(p) + self.shift_)
+
+
+BINARY_CALIBRATORS = {
+    "platt": PlattCalibrator,
+    "isotonic": IsotonicCalibrator,
+    "prior": PriorCorrection,
+}
+
+
+def fit_binary_calibrator(name: str, p: np.ndarray, y: np.ndarray):
+    if name not in BINARY_CALIBRATORS:
+        raise ValueError(f"unknown calibrator '{name}', expected one of {list(BINARY_CALIBRATORS)}")
+    return BINARY_CALIBRATORS[name]().fit(p, y)
