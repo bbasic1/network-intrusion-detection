@@ -1,0 +1,46 @@
+{
+  "split": "cic_random",
+  "task": "multiclass",
+  "model": "xgb",
+  "sample_frac": 0.1,
+  "class_weight": "balanced",
+  "n_train": 120476,
+  "n_val": 257280,
+  "n_test": 257280,
+  "n_features": 82,
+  "train_seconds": 29.5,
+  "predict_seconds": 2.1,
+  "xgb_best_iteration": 68,
+  "val": {
+    "accuracy": 0.9984608208955223,
+    "balanced_accuracy": 0.9841428773439229,
+    "f1_macro": 0.9418114947361632,
+    "f1_weighted": 0.9985164503821014,
+    "pr_auc_macro": 0.9827855353627202,
+    "pr_auc_weighted": 0.9998429224511693
+  },
+  "test": {
+    "accuracy": 0.9985968594527364,
+    "balanced_accuracy": 0.9903547150793572,
+    "f1_macro": 0.948582292881441,
+    "f1_weighted": 0.998642882743971,
+    "pr_auc_macro": 0.9879642140556076,
+    "pr_auc_weighted": 0.9998597264573907
+  },
+  "class_names": [
+    "BENIGN",
+    "Attempted",
+    "Botnet",
+    "DDoS",
+    "DoS GoldenEye",
+    "DoS Hulk",
+    "DoS Slowhttptest",
+    "DoS Slowloris",
+    "FTP-Patator",
+    "Infiltration - Portscan",
+    "Other",
+    "Portscan",
+    "SSH-Patator",
+    "WebAttack"
+  ]
+}

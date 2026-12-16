@@ -1,0 +1,11 @@
+,pred_Normal,pred_Analysis,pred_Backdoor,pred_DoS,pred_Exploits,pred_Fuzzers,pred_Generic,pred_Reconnaissance,pred_Shellcode,pred_Worms
+true_Normal,48545,7,2,206,526,1882,74,72,48,3
+true_Analysis,353,45,2,75,22,0,1,0,0,0
+true_Backdoor,4,24,154,43,82,7,2,20,17,2
+true_DoS,115,153,17,1248,1131,64,21,95,138,7
+true_Exploits,571,65,27,1109,15263,287,135,1028,167,47
+true_Fuzzers,7967,71,15,220,267,5816,38,54,177,5
+true_Generic,24,4,4,52,249,22,3310,4,15,2
+true_Reconnaissance,21,53,10,143,333,10,3,5603,19,0
+true_Shellcode,93,0,0,32,70,69,6,50,751,1
+true_Worms,2,0,0,6,43,3,0,1,2,63
