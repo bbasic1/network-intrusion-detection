@@ -75,3 +75,50 @@ def trivial_cost(y: np.ndarray, cm: CostMatrix) -> float:
 def normalised_cost(y: np.ndarray, y_pred: np.ndarray, cm: CostMatrix) -> float:
     """Total cost / cost of the best trivial policy. 0 = perfect, 1 = no better than no model."""
     return total_cost(y, y_pred, cm) / max(trivial_cost(y, cm), 1e-12)
+
+
+# ---------------------------------------------------------------------------
+# Thresholds
+# ---------------------------------------------------------------------------
+
+
+def bayes_threshold(cm: CostMatrix) -> float:
+    """Flag a flow when P(attack) >= this. Assumes calibrated probabilities."""
+    gain_fp = cm.c_fp - cm.c_tn  # what a false alarm costs on top of letting benign through
+    gain_fn = cm.c_fn - cm.c_tp  # what a miss costs on top of catching it
+    return float(gain_fp / (gain_fp + gain_fn))
+
+
+def cost_by_threshold(y: np.ndarray, p: np.ndarray, cm: CostMatrix) -> tuple[np.ndarray, np.ndarray]:
+    """Total cost of every distinct threshold on p, in one pass.
+
+    Returns (thresholds, costs). Rule: flag when p >= threshold. Thresholds are the
+    midpoints between neighbouring distinct scores (plus "flag all" at 0 and
+    "flag none" above the highest score), so a chosen threshold does not sit exactly
+    on one validation row's score.
+    """
+    y = np.asarray(y).astype(np.float64)
+    p = np.asarray(p, dtype=np.float64)
+    order = np.argsort(-p, kind="stable")
+    ps, ys = p[order], y[order]
+    n_pos, n_neg = ys.sum(), len(ys) - ys.sum()
+
+    tp = np.cumsum(ys)
+    fp = np.cumsum(1 - ys)
+    # last position of every run of equal scores: ties are flagged together
+    last = np.r_[np.flatnonzero(ps[1:] != ps[:-1]), len(ps) - 1]
+    tp, fp = tp[last], fp[last]
+    nxt = np.r_[ps[last[:-1] + 1], -np.inf]
+    thr = np.where(np.isfinite(nxt), (ps[last] + nxt) / 2, 0.0)
+
+    cost = cm.c_fn * (n_pos - tp) + cm.c_fp * fp + cm.c_tp * tp + cm.c_tn * (n_neg - fp)
+    cost_none = cm.c_fn * n_pos + cm.c_tn * n_neg
+    thr = np.r_[np.nextafter(ps[0], np.inf) if len(ps) else 1.0, thr]
+    cost = np.r_[cost_none, cost]
+    return thr, cost
+
+
+def min_cost_threshold(y: np.ndarray, p: np.ndarray, cm: CostMatrix) -> float:
+    """Threshold with the lowest total cost on (y, p) - tune it on validation rows."""
+    thr, cost = cost_by_threshold(y, p, cm)
+    return float(thr[int(np.argmin(cost))])
