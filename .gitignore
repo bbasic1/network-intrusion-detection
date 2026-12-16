@@ -229,3 +229,7 @@ data/processed/*
 models/*
 !models/.gitkeep
 reports/results/**/predictions.npz
+
+# SHAP samples for the dashboard (regenerate with src/explain.py)
+reports/shap/**/shap_sample.npz
+reports/shap/**/shap_sample.parquet
