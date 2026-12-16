@@ -293,3 +293,77 @@ class TemperatureScaling:
         Z = Z - Z.max(axis=1, keepdims=True)
         E = np.exp(Z)
         return E / E.sum(axis=1, keepdims=True)
+
+
+# ---------------------------------------------------------------------------
+# Reliability diagram
+# ---------------------------------------------------------------------------
+
+METHOD_COLORS = {
+    "raw": "#d03b3b",
+    "platt": "#257de0",
+    "isotonic": "#00b894",
+    "prior": "#f2a600",
+    "temperature": "#257de0",
+}
+METHOD_LABELS = {
+    "raw": "uncalibrated",
+    "platt": "Platt",
+    "isotonic": "isotonic",
+    "prior": "prior correction",
+    "temperature": "temperature scaling",
+}
+
+
+def plot_reliability(
+    curves: dict[str, tuple[np.ndarray, np.ndarray]],
+    title: str,
+    out_path,
+    n_bins: int = N_BINS,
+    strategy: str = "quantile",
+    xlabel: str = "Mean predicted P(attack)",
+    ylabel: str = "Observed attack rate",
+) -> None:
+    """Reliability diagram: one line per method, plus a histogram of the raw scores.
+
+    curves: method name -> (y, p). The diagonal is perfect calibration. Quantile bins by
+    default, because most scores are piled up near 0 and 1.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from src.evaluate import GRID, TEXT, TEXT_2
+
+    fig, (ax, axh) = plt.subplots(
+        2, 1, figsize=(5.2, 6.0), sharex=True, gridspec_kw={"height_ratios": [3, 1]}
+    )
+    ax.plot([0, 1], [0, 1], color=TEXT_2, lw=1, ls="--", label="perfect")
+    for name, (y, p) in curves.items():
+        b = reliability_bins(y, p, n_bins, strategy)
+        b = b[b["count"] > 0]
+        ece, _ = calibration_errors(y, p, n_bins, "uniform")
+        ax.plot(
+            b["mean_pred"], b["frac_pos"], marker="o", ms=3.5, lw=1.6,
+            color=METHOD_COLORS.get(name, TEXT_2),
+            label=f"{METHOD_LABELS.get(name, name)} (ECE {ece:.3f})",
+        )
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1.02)
+    ax.set_ylabel(ylabel, color=TEXT_2)
+    ax.set_title(title, fontsize=10, color=TEXT, loc="left")
+    ax.grid(color=GRID, lw=0.8)
+    ax.legend(frameon=False, fontsize=8, loc="upper left")
+
+    y0, p0 = next(iter(curves.values()))
+    axh.hist(np.asarray(p0), bins=np.linspace(0, 1, 41), color=METHOD_COLORS["raw"], alpha=0.8)
+    axh.set_yscale("log")
+    axh.set_xlabel(xlabel, color=TEXT_2)
+    axh.set_ylabel("rows", color=TEXT_2, fontsize=8)
+    for a in (ax, axh):
+        for s in ("top", "right"):
+            a.spines[s].set_visible(False)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
