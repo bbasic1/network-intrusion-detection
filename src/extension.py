@@ -52,6 +52,9 @@ from src.calibration import (  # noqa: E402
     binary_calibration_metrics,
     fit_binary_calibrator,
     plot_reliability,
+    TemperatureScaling,
+    multiclass_calibration_metrics,
+    top_label,
 )
 from src.models import MODEL_LABELS, MODEL_NAMES, SEED  # noqa: E402
 from src.splits import load_split  # noqa: E402
@@ -153,6 +156,21 @@ def calibrate_binary(y_cal, p_cal, y_sel, p_sel, y_te, p_te):
     return rows, scores, best, fitted
 
 
+def calibrate_multiclass(y_cal, P_cal, y_sel, P_sel, y_te, P_te):
+    """Temperature scaling; rows for the selection half and the test set."""
+    ts = TemperatureScaling().fit(P_cal, y_cal)
+    scores = {"raw": (P_sel, P_te), "temperature": (ts.transform(P_sel), ts.transform(P_te))}
+    rows = []
+    for name, (ps, pt) in scores.items():
+        for eval_set, y, P in (("val_selection", y_sel, ps), ("test", y_te, pt)):
+            rows.append({
+                "method": name, "eval_set": eval_set,
+                "temperature": ts.T_ if name == "temperature" else 1.0,
+                **multiclass_calibration_metrics(y, P),
+            })
+    return rows, scores, ts
+
+
 # ---------------------------------------------------------------------------
 # One split / task
 # ---------------------------------------------------------------------------
@@ -200,6 +218,24 @@ def run(split: str, task: str, models: list[str], args) -> tuple[list[dict], lis
             )
             ece = {r["method"]: r["ece"] for r in rows if r["eval_set"] == "test"}
             print(f" | test ECE raw {ece['raw']:.3f} -> {best} {ece[best]:.3f}", end="", flush=True)
+        else:
+            rows, scores, ts = calibrate_multiclass(
+                y_va[cal], P_va[cal], y_va[sel], P_va[sel], y_te, P_te
+            )
+            cal_rows += [{**base, **r, "best_method": "temperature"} for r in rows]
+            plot_reliability(
+                {k: top_label(y_te, v[1])[::-1] for k, v in scores.items()},
+                f"{MODEL_LABELS[m]} | {split} | multiclass, test set",
+                out_dir / f"reliability_{m}.png",
+                n_bins=args.n_bins,
+                xlabel="Confidence of the predicted class",
+                ylabel="Accuracy",
+            )
+            joblib.dump({"method": "temperature", "calibrator": ts},
+                        MODELS_DIR / f"{split}__{task}__{m}__calibration.joblib")
+            ece = {r["method"]: r["ece"] for r in rows if r["eval_set"] == "test"}
+            print(f" | T = {ts.T_:.2f}, top-label ECE {ece['raw']:.3f} -> {ece['temperature']:.3f}",
+                  end="", flush=True)
         print(flush=True)
     return cal_rows, cost_rows
 
