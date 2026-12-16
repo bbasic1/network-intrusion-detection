@@ -1,3 +1,3 @@
 ,pred_Benign,pred_Attack
-true_Benign,50179,1186
-true_Attack,13574,34670
+true_Benign,24653,9102
+true_Attack,501,18482
