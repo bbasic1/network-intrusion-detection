@@ -85,6 +85,21 @@ pip install -r requirements.txt
    Results land in `reports/results/` (`summary.md`, metrics, confusion matrices, PR curves) and
    fitted models in `models/` (not tracked). See [`docs/modeling.md`](docs/modeling.md) for all options.
 
+5. **Explain the tree models with SHAP** (global importance, per-connection explanations, UNSW with vs. without TTL):
+   ```bash
+   python src/explain.py
+   ```
+   Results land in `reports/shap/` (`summary.md`, beeswarm/bar plots, waterfall examples).
+   See [`docs/explainability.md`](docs/explainability.md).
+
+6. **Run the cross-dataset distribution-shift test** (train on CIC-IDS2017, test on UNSW-NB15 and the reverse):
+   ```bash
+   python src/shift_test.py
+   python src/explain.py --splits cross_cic_to_unsw cross_unsw_to_cic
+   ```
+   Results land in `reports/shift/` (`summary.md`, metrics, feature-shift analysis).
+   See [`docs/shift_test.md`](docs/shift_test.md).
+
 ## Limitations
 
 Data representativeness, bias, licenses, privacy, and deployment limits are documented in `docs/`. Results come from offline evaluation on public datasets, not from validation in a real network.
