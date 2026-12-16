@@ -25,6 +25,7 @@ Datasets are not stored in this repo (see `data/raw/` in `.gitignore`). Download
 - Baseline: Logistic Regression
 - Random Forest, XGBoost, MLP
 - Explanations: SHAP (global and per-prediction)
+- Probability calibration (Platt, isotonic, temperature scaling) and cost-sensitive decision thresholds
 
 ## Evaluation
 
@@ -41,6 +42,7 @@ models/       trained models
 reports/      figures, tables, error analysis
 dashboard/    security dashboard with alerts and explanations
 docs/         literature, assumptions, split protocol
+tests/        checks for the calibration and cost functions
 ```
 
 ## Setup
@@ -99,6 +101,14 @@ pip install -r requirements.txt
    ```
    Results land in `reports/shift/` (`summary.md`, metrics, feature-shift analysis).
    See [`docs/shift_test.md`](docs/shift_test.md).
+
+7. **Advanced extension: probability calibration and cost-sensitive thresholds** (uses the saved models, nothing is retrained):
+   ```bash
+   python tests/test_calibration_costs.py
+   python src/extension.py
+   ```
+   Results land in `reports/extension/` (`summary.md`, reliability diagrams, cost curves, also under distribution shift).
+   See [`docs/calibration_costs.md`](docs/calibration_costs.md).
 
 ## Limitations
 
