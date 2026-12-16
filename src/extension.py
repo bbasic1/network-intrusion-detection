@@ -47,6 +47,12 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from src.calibration import (  # noqa: E402
+    BINARY_CALIBRATORS,
+    binary_calibration_metrics,
+    fit_binary_calibrator,
+    plot_reliability,
+)
 from src.models import MODEL_LABELS, MODEL_NAMES, SEED  # noqa: E402
 from src.splits import load_split  # noqa: E402
 from src.train import stratified_sample  # noqa: E402
@@ -120,6 +126,34 @@ def predict(bundle: dict, X: pd.DataFrame) -> np.ndarray:
 
 
 # ---------------------------------------------------------------------------
+# Calibration
+# ---------------------------------------------------------------------------
+
+
+def calibrate_binary(y_cal, p_cal, y_sel, p_sel, y_te, p_te):
+    """Fit every binary calibrator on the calibration half.
+
+    Returns (rows, scores, best): metric rows for the selection half and the test set,
+    calibrated scores per method {method: (p_sel, p_te)}, and the method with the lowest
+    Brier score on the selection half ("raw" if no calibrator helps).
+    """
+    scores = {"raw": (p_sel, p_te)}
+    fitted = {"raw": None}
+    for name in BINARY_CALIBRATORS:
+        cal = fit_binary_calibrator(name, p_cal, y_cal)
+        fitted[name] = cal
+        scores[name] = (cal.transform(p_sel), cal.transform(p_te))
+
+    rows = []
+    for name, (ps, pt) in scores.items():
+        for eval_set, y, p in (("val_selection", y_sel, ps), ("test", y_te, pt)):
+            rows.append({"method": name, "eval_set": eval_set, **binary_calibration_metrics(y, p)})
+    sel = {r["method"]: r["brier"] for r in rows if r["eval_set"] == "val_selection"}
+    best = min(sel, key=sel.get)
+    return rows, scores, best, fitted
+
+
+# ---------------------------------------------------------------------------
 # One split / task
 # ---------------------------------------------------------------------------
 
@@ -151,6 +185,21 @@ def run(split: str, task: str, models: list[str], args) -> tuple[list[dict], lis
         base = {"split": split, "task": task, "model": m, "n_cal": len(cal), "n_sel": len(sel),
                 "n_test": len(y_te)}
         print(f"-> {MODEL_LABELS[m]}: predicted in {time.perf_counter() - t:.0f}s", end="", flush=True)
+
+        if task == "binary":
+            p_va, p_te = P_va[:, 1], P_te[:, 1]
+            rows, scores, best, fitted = calibrate_binary(
+                y_va[cal], p_va[cal], y_va[sel], p_va[sel], y_te, p_te
+            )
+            cal_rows += [{**base, **r, "best_method": best} for r in rows]
+            plot_reliability(
+                {k: (y_te, v[1]) for k, v in scores.items()},
+                f"{MODEL_LABELS[m]} | {split} | test set",
+                out_dir / f"reliability_{m}.png",
+                n_bins=args.n_bins,
+            )
+            ece = {r["method"]: r["ece"] for r in rows if r["eval_set"] == "test"}
+            print(f" | test ECE raw {ece['raw']:.3f} -> {best} {ece[best]:.3f}", end="", flush=True)
         print(flush=True)
     return cal_rows, cost_rows
 
