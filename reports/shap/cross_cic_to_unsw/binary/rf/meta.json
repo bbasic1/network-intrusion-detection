@@ -9,8 +9,8 @@
   "n_test": 153549,
   "n_explained": 1004,
   "min_per_class": 20,
-  "shap_seconds": 18.9,
-  "total_seconds": 25.9,
+  "shap_seconds": 16.9,
+  "total_seconds": 24.4,
   "top10": [
     "bwd_pkt_len_mean",
     "bwd_bytes",

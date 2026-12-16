@@ -125,15 +125,15 @@ XGBoost examples (waterfalls in `cic_time/binary/xgb/examples/`):
 
 ## cross_cic_to_unsw | binary
 
-| rank | Random Forest (F1-macro 0.3571 on target) | XGBoost (F1-macro 0.3621 on target) |
+| rank | Random Forest (F1-macro 0.3567 on target) | XGBoost (F1-macro 0.3617 on target) |
 |---|---|---|
-| 1 | bwd_pkt_len_mean (37%) | bwd_pkt_len_mean (34%) |
+| 1 | bwd_pkt_len_mean (37%) | bwd_pkt_len_mean (33%) |
 | 2 | bwd_bytes (18%) | bwd_bytes (15%) |
 | 3 | bwd_pkts (14%) | fwd_pkt_len_mean (10%) |
 | 4 | fwd_bwd_byte_ratio (11%) | bwd_pkts (10%) |
-| 5 | fwd_pkts (6%) | fwd_bwd_byte_ratio (7%) |
-| 6 | fwd_bytes (5%) | fwd_bytes (7%) |
-| 7 | fwd_pkt_len_mean (4%) | fwd_pkts (7%) |
+| 5 | fwd_pkts (6%) | fwd_bytes (7%) |
+| 6 | fwd_bytes (5%) | fwd_bwd_byte_ratio (7%) |
+| 7 | fwd_pkt_len_mean (5%) | fwd_pkts (7%) |
 | 8 | duration_s (2%) | packets_per_s (5%) |
 | 9 | bytes_per_s (2%) | duration_s (4%) |
 | 10 | packets_per_s (2%) | bytes_per_s (2%) |
@@ -143,9 +143,9 @@ XGBoost examples (waterfalls in `cic_time/binary/xgb/examples/`):
 Random Forest examples (waterfalls in `cross_cic_to_unsw/binary/rf/examples/`):
 
 - **true_positive** (true Attack, predicted Attack, p=0.912): packets_per_s (+0.085); bytes_per_s (+0.078); fwd_pkt_len_mean (+0.068)
-- **true_negative** (true Benign, predicted Benign, p=1.000): bwd_pkt_len_mean (-0.277); bwd_bytes (-0.144); fwd_bwd_byte_ratio (-0.062)
+- **true_negative** (true Benign, predicted Benign, p=1.000): bwd_pkt_len_mean (-0.274); bwd_bytes (-0.140); fwd_bwd_byte_ratio (-0.068)
 - **false_positive** (true Benign, predicted Attack, p=0.960): bwd_bytes (+0.080); packets_per_s (+0.070); duration_s (+0.069)
-- **false_negative** (true Attack, predicted Benign, p=1.000): bwd_pkt_len_mean (-0.248); bwd_pkts (-0.094); bwd_bytes (-0.083)
+- **false_negative** (true Attack, predicted Benign, p=1.000): bwd_pkt_len_mean (-0.294); bwd_bytes (-0.137); fwd_bwd_byte_ratio (-0.061)
 
 ![xgb cross_cic_to_unsw binary](cross_cic_to_unsw/binary/xgb/beeswarm.png)
 
@@ -158,196 +158,196 @@ XGBoost examples (waterfalls in `cross_cic_to_unsw/binary/xgb/examples/`):
 
 ## cross_unsw_to_cic | binary
 
-| rank | Random Forest (F1-macro 0.2656 on target) | XGBoost (F1-macro 0.3125 on target) |
+| rank | Random Forest (F1-macro 0.2574 on target) | XGBoost (F1-macro 0.2853 on target) |
 |---|---|---|
-| 1 | packets_per_s (24%) | packets_per_s (20%) |
-| 2 | fwd_bytes (20%) | fwd_bytes (16%) |
+| 1 | packets_per_s (24%) | packets_per_s (19%) |
+| 2 | fwd_bytes (19%) | fwd_bytes (18%) |
 | 3 | fwd_pkt_len_mean (10%) | fwd_pkt_len_mean (14%) |
-| 4 | bytes_per_s (8%) | bwd_pkt_len_mean (11%) |
-| 5 | duration_s (7%) | fwd_bwd_byte_ratio (10%) |
-| 6 | bwd_pkt_len_mean (7%) | bwd_bytes (7%) |
-| 7 | fwd_bwd_byte_ratio (7%) | bytes_per_s (6%) |
-| 8 | bwd_bytes (6%) | fwd_pkts (6%) |
-| 9 | fwd_pkts (5%) | duration_s (6%) |
+| 4 | bytes_per_s (9%) | bwd_pkt_len_mean (9%) |
+| 5 | fwd_bwd_byte_ratio (8%) | fwd_bwd_byte_ratio (9%) |
+| 6 | bwd_pkt_len_mean (7%) | bwd_bytes (8%) |
+| 7 | bwd_bytes (7%) | fwd_pkts (8%) |
+| 8 | duration_s (6%) | duration_s (6%) |
+| 9 | fwd_pkts (5%) | bytes_per_s (5%) |
 | 10 | bwd_pkts (5%) | bwd_pkts (4%) |
 
 ![rf cross_unsw_to_cic binary](cross_unsw_to_cic/binary/rf/beeswarm.png)
 
 Random Forest examples (waterfalls in `cross_unsw_to_cic/binary/rf/examples/`):
 
-- **true_positive** (true Attack, predicted Attack, p=1.000): fwd_bwd_byte_ratio (+0.116); fwd_pkt_len_mean (+0.101); fwd_bytes (+0.085)
-- **true_negative** (true Benign, predicted Benign, p=1.000): packets_per_s (-0.150); fwd_bytes (-0.083); fwd_bwd_byte_ratio (-0.077)
-- **false_positive** (true Benign, predicted Attack, p=1.000): fwd_bwd_byte_ratio (+0.147); fwd_bytes (+0.080); bwd_pkt_len_mean (+0.063)
-- **false_negative** (true Attack, predicted Benign, p=0.945): packets_per_s (-0.179); duration_s (-0.089); fwd_bwd_byte_ratio (-0.070)
+- **true_positive** (true Attack, predicted Attack, p=1.000): packets_per_s (+0.176); fwd_bytes (+0.056); bytes_per_s (+0.053)
+- **true_negative** (true Benign, predicted Benign, p=1.000): packets_per_s (-0.207); bwd_pkt_len_mean (-0.088); duration_s (-0.048)
+- **false_positive** (true Benign, predicted Attack, p=1.000): fwd_bwd_byte_ratio (+0.135); fwd_bytes (+0.078); packets_per_s (+0.054)
+- **false_negative** (true Attack, predicted Benign, p=0.958): packets_per_s (-0.186); fwd_bwd_byte_ratio (-0.082); duration_s (-0.062)
 
 ![xgb cross_unsw_to_cic binary](cross_unsw_to_cic/binary/xgb/beeswarm.png)
 
 XGBoost examples (waterfalls in `cross_unsw_to_cic/binary/xgb/examples/`):
 
-- **true_positive** (true Attack, predicted Attack, p=1.000): packets_per_s (+1.752); bwd_pkt_len_mean (+1.241); fwd_bytes (+0.926)
-- **true_negative** (true Benign, predicted Benign, p=1.000): packets_per_s (-3.078); bwd_pkts (-1.367); bwd_pkt_len_mean (-1.298)
-- **false_positive** (true Benign, predicted Attack, p=1.000): fwd_bwd_byte_ratio (+1.695); fwd_pkt_len_mean (+1.542); duration_s (+1.166)
-- **false_negative** (true Attack, predicted Benign, p=1.000): packets_per_s (-2.921); fwd_bwd_byte_ratio (-1.716); duration_s (-1.010)
+- **true_positive** (true Attack, predicted Attack, p=1.000): fwd_pkt_len_mean (+1.680); bwd_bytes (+1.437); packets_per_s (+1.139)
+- **true_negative** (true Benign, predicted Benign, p=1.000): packets_per_s (-3.542); bwd_pkts (-1.321); bwd_bytes (-1.179)
+- **false_positive** (true Benign, predicted Attack, p=1.000): fwd_bwd_byte_ratio (+2.321); fwd_pkt_len_mean (+1.474); packets_per_s (+1.151)
+- **false_negative** (true Attack, predicted Benign, p=1.000): packets_per_s (-3.250); fwd_bwd_byte_ratio (-1.920); fwd_pkts (-1.032)
 
 ## unsw_official | binary
 
-| rank | Random Forest (F1-macro 0.8540) | XGBoost (F1-macro 0.8451) |
+| rank | Random Forest (F1-macro 0.8035) | XGBoost (F1-macro 0.8238) |
 |---|---|---|
-| 1 | sttl (15%) | sttl (35%) |
-| 2 | ct_state_ttl (14%) | ct_dst_src_ltm (10%) |
-| 3 | ct_dst_src_ltm (11%) | ct_state_ttl (7%) |
-| 4 | dttl (9%) | dbytes (6%) |
-| 5 | ct_srv_dst (5%) | service (6%) |
-| 6 | service (4%) | smean (3%) |
-| 7 | dbytes (3%) | sbytes (3%) |
-| 8 | tcprtt (3%) | dmean (3%) |
+| 1 | sttl (18%) | sttl (37%) |
+| 2 | ct_state_ttl (14%) | ct_state_ttl (14%) |
+| 3 | dttl (13%) | ct_srv_dst (6%) |
+| 4 | ct_srv_dst (4%) | dbytes (4%) |
+| 5 | ackdat (4%) | ct_dst_src_ltm (3%) |
+| 6 | ct_dst_src_ltm (4%) | sbytes (3%) |
+| 7 | ct_srv_src (4%) | smean (3%) |
+| 8 | dload (3%) | ct_srv_src (2%) |
 | 9 | synack (3%) | dload (2%) |
-| 10 | dload (3%) | ct_srv_src (2%) |
+| 10 | tcprtt (3%) | dmean (2%) |
 
 ![rf unsw_official binary](unsw_official/binary/rf/beeswarm.png)
 
 Random Forest examples (waterfalls in `unsw_official/binary/rf/examples/`):
 
-- **true_positive** (true Attack, predicted Attack, p=1.000): sttl (+0.068); dttl (+0.063); ct_dst_src_ltm (+0.059)
-- **true_negative** (true Benign, predicted Benign, p=1.000): ct_state_ttl (-0.152); sttl (-0.122); dttl (-0.059)
-- **false_positive** (true Benign, predicted Attack, p=1.000): sttl (+0.066); dttl (+0.066); ct_srv_dst (+0.051)
-- **false_negative** (true Attack, predicted Benign, p=1.000): ct_dst_src_ltm (-0.149); response_body_len (-0.105); ct_srv_dst (-0.065)
+- **true_positive** (true Attack, predicted Attack, p=1.000): dttl (+0.116); sttl (+0.091); ct_state_ttl (+0.079)
+- **true_negative** (true Benign, predicted Benign, p=1.000): ct_state_ttl (-0.122); sttl (-0.103); dttl (-0.066)
+- **false_positive** (true Benign, predicted Attack, p=1.000): sttl (+0.100); dttl (+0.092); ct_state_ttl (+0.052)
+- **false_negative** (true Attack, predicted Benign, p=0.934): sttl (+0.101); ct_srv_src (-0.099); ct_srv_dst (-0.077)
 
 ![xgb unsw_official binary](unsw_official/binary/xgb/beeswarm.png)
 
 XGBoost examples (waterfalls in `unsw_official/binary/xgb/examples/`):
 
-- **true_positive** (true Attack, predicted Attack, p=1.000): dbytes (+2.504); sttl (+1.466); service (+0.987)
-- **true_negative** (true Benign, predicted Benign, p=1.000): sttl (-7.808); ct_dst_src_ltm (-1.906); ct_state_ttl (-1.613)
-- **false_positive** (true Benign, predicted Attack, p=1.000): dbytes (+2.006); ct_dst_src_ltm (+1.653); sttl (+1.281)
-- **false_negative** (true Attack, predicted Benign, p=1.000): ct_dst_ltm (-2.564); response_body_len (-2.397); ct_dst_src_ltm (-0.895)
+- **true_positive** (true Attack, predicted Attack, p=1.000): dbytes (+1.838); sttl (+1.560); ct_srv_dst (+0.671)
+- **true_negative** (true Benign, predicted Benign, p=1.000): sttl (-6.476); ct_state_ttl (-2.383); ct_srv_dst (-0.617)
+- **false_positive** (true Benign, predicted Attack, p=0.998): sttl (+1.500); ct_srv_dst (+0.910); ct_srv_src (+0.579)
+- **false_negative** (true Attack, predicted Benign, p=0.960): ct_srv_src (-3.170); ct_srv_dst (-1.206); sttl (+1.069)
 
 ## unsw_official | multiclass
 
-| rank | Random Forest (F1-macro 0.6396) | XGBoost (F1-macro 0.6319) |
+| rank | Random Forest (F1-macro 0.5589) | XGBoost (F1-macro 0.5409) |
 |---|---|---|
-| 1 | sttl (9%) | sttl (12%) |
-| 2 | ct_state_ttl (8%) | sbytes (11%) |
-| 3 | sbytes (7%) | smean (9%) |
-| 4 | ct_srv_dst (6%) | dbytes (7%) |
-| 5 | service (6%) | ct_srv_dst (7%) |
-| 6 | ct_dst_src_ltm (5%) | service (5%) |
-| 7 | dbytes (5%) | dmean (5%) |
-| 8 | smean (5%) | ct_dst_src_ltm (4%) |
-| 9 | dmean (4%) | ct_srv_src (4%) |
-| 10 | ct_srv_src (4%) | sload (3%) |
+| 1 | sttl (10%) | sbytes (12%) |
+| 2 | sbytes (8%) | sttl (11%) |
+| 3 | ct_dst_src_ltm (7%) | smean (10%) |
+| 4 | ct_state_ttl (7%) | service (8%) |
+| 5 | service (6%) | dbytes (6%) |
+| 6 | dbytes (5%) | dmean (5%) |
+| 7 | smean (5%) | ct_dst_src_ltm (5%) |
+| 8 | ct_srv_dst (5%) | ct_srv_dst (5%) |
+| 9 | dmean (4%) | ct_state_ttl (3%) |
+| 10 | dload (3%) | proto (2%) |
 
 ![rf unsw_official multiclass](unsw_official/multiclass/rf/importance_by_class.png)
 
 Random Forest examples (waterfalls in `unsw_official/multiclass/rf/examples/`):
 
-- **correct_Normal** (true Normal, predicted Normal, p=1.000): ct_state_ttl (+0.215); sttl (+0.189); dttl (+0.062)
-- **correct_Analysis** (true Analysis, predicted Analysis, p=0.777): ct_dst_sport_ltm (+0.141); ct_src_dport_ltm (+0.088); sbytes (+0.074)
-- **correct_Backdoor** (true Backdoor, predicted Backdoor, p=0.957): sbytes (+0.133); dmean (+0.102); dbytes (+0.093)
-- **correct_DoS** (true DoS, predicted DoS, p=0.974): smean (+0.084); sbytes (+0.077); dmean (+0.060)
-- **correct_Exploits** (true Exploits, predicted Exploits, p=1.000): sttl (+0.155); dbytes (+0.086); sbytes (+0.073)
-- **correct_Fuzzers** (true Fuzzers, predicted Fuzzers, p=0.987): dbytes (+0.101); ct_srv_dst (+0.089); dmean (+0.067)
-- **correct_Generic** (true Generic, predicted Generic, p=0.999): sbytes (+0.179); service (+0.149); smean (+0.085)
-- **correct_Reconnaissance** (true Reconnaissance, predicted Reconnaissance, p=1.000): sbytes (+0.135); smean (+0.092); sjit (+0.091)
-- **correct_Shellcode** (true Shellcode, predicted Shellcode, p=0.971): sbytes (+0.143); smean (+0.095); sload (+0.057)
-- **correct_Worms** (true Worms, predicted Worms, p=0.949): dmean (+0.087); dpkts (+0.079); service (+0.076)
-- **confused_Fuzzers_as_Normal** (true Fuzzers, predicted Normal, p=0.987): ct_dst_src_ltm (+0.111); ct_srv_dst (+0.085); dbytes (+0.062)
+- **correct_Normal** (true Normal, predicted Normal, p=1.000): sttl (+0.258); ct_state_ttl (+0.222); dload (+0.067)
+- **correct_Analysis** (true Analysis, predicted Analysis, p=0.607): ct_dst_sport_ltm (+0.064); sbytes (+0.055); smean (+0.047)
+- **correct_Backdoor** (true Backdoor, predicted Backdoor, p=0.993): dmean (+0.136); dbytes (+0.124); smean (+0.097)
+- **correct_DoS** (true DoS, predicted DoS, p=0.977): dbytes (+0.099); sbytes (+0.080); sttl (+0.078)
+- **correct_Exploits** (true Exploits, predicted Exploits, p=1.000): dbytes (+0.135); sttl (+0.123); dmean (+0.088)
+- **correct_Fuzzers** (true Fuzzers, predicted Fuzzers, p=1.000): sbytes (+0.094); service (+0.077); dbytes (+0.074)
+- **correct_Generic** (true Generic, predicted Generic, p=0.999): sbytes (+0.188); service (+0.130); ct_dst_sport_ltm (+0.099)
+- **correct_Reconnaissance** (true Reconnaissance, predicted Reconnaissance, p=1.000): sbytes (+0.120); sjit (+0.087); smean (+0.085)
+- **correct_Shellcode** (true Shellcode, predicted Shellcode, p=0.971): sbytes (+0.133); smean (+0.103); service (+0.071)
+- **correct_Worms** (true Worms, predicted Worms, p=0.946): sbytes (+0.164); smean (+0.129); service (+0.117)
+- **confused_Normal_as_Fuzzers** (true Normal, predicted Fuzzers, p=1.000): ct_dst_src_ltm (+0.096); sbytes (+0.083); sloss (+0.082)
 
 ![xgb unsw_official multiclass](unsw_official/multiclass/xgb/importance_by_class.png)
 
 XGBoost examples (waterfalls in `unsw_official/multiclass/xgb/examples/`):
 
-- **correct_Normal** (true Normal, predicted Normal, p=0.991): sttl (+3.148); ct_state_ttl (+1.686); ct_dst_src_ltm (-0.309)
-- **correct_Analysis** (true Analysis, predicted Analysis, p=0.887): ct_dst_sport_ltm (+1.044); ct_srv_dst (+0.902); smean (+0.616)
-- **correct_Backdoor** (true Backdoor, predicted Backdoor, p=0.979): smean (+1.320); djit (+0.647); sload (+0.637)
-- **correct_DoS** (true DoS, predicted DoS, p=0.920): dbytes (+0.706); dur (+0.369); dmean (+0.248)
-- **correct_Exploits** (true Exploits, predicted Exploits, p=0.984): sttl (+0.699); service (+0.693); dbytes (+0.535)
-- **correct_Fuzzers** (true Fuzzers, predicted Fuzzers, p=0.968): ct_srv_dst (+0.629); sloss (+0.480); dmean (+0.363)
-- **correct_Generic** (true Generic, predicted Generic, p=0.991): sbytes (+2.986); service (+0.548); ct_dst_sport_ltm (+0.548)
-- **correct_Reconnaissance** (true Reconnaissance, predicted Reconnaissance, p=0.988): sjit (+1.210); smean (+1.193); sbytes (+0.961)
-- **correct_Shellcode** (true Shellcode, predicted Shellcode, p=0.946): service (+0.634); sbytes (+0.537); smean (+0.314)
-- **correct_Worms** (true Worms, predicted Worms, p=0.982): sbytes (+2.211); dmean (+0.543); service (+0.376)
-- **confused_Fuzzers_as_Normal** (true Fuzzers, predicted Normal, p=0.960): ct_dst_src_ltm (+1.772); sloss (+0.790); response_body_len (+0.690)
+- **correct_Normal** (true Normal, predicted Normal, p=0.999): sttl (+3.658); ct_state_ttl (+1.089); ct_dst_src_ltm (+0.238)
+- **correct_Analysis** (true Analysis, predicted Analysis, p=0.708): proto (+1.459); ct_dst_sport_ltm (+0.232); smean (+0.180)
+- **correct_Backdoor** (true Backdoor, predicted Backdoor, p=0.992): smean (+0.916); dmean (+0.832); sbytes (+0.830)
+- **correct_DoS** (true DoS, predicted DoS, p=0.963): dbytes (+0.525); ct_srv_dst (+0.475); dmean (+0.430)
+- **correct_Exploits** (true Exploits, predicted Exploits, p=0.994): dbytes (+0.970); sttl (+0.469); dloss (+0.437)
+- **correct_Fuzzers** (true Fuzzers, predicted Fuzzers, p=0.981): ct_dst_src_ltm (+0.761); service (+0.707); dbytes (+0.617)
+- **correct_Generic** (true Generic, predicted Generic, p=0.999): sbytes (+3.272); ct_srv_src (+0.770); ct_srv_dst (+0.452)
+- **correct_Reconnaissance** (true Reconnaissance, predicted Reconnaissance, p=0.996): smean (+1.814); sbytes (+1.665); sjit (+0.787)
+- **correct_Shellcode** (true Shellcode, predicted Shellcode, p=0.968): service (+0.969); sbytes (+0.702); smean (+0.346)
+- **correct_Worms** (true Worms, predicted Worms, p=0.992): sbytes (+3.311); service (+0.756); smean (+0.591)
+- **confused_Normal_as_Fuzzers** (true Normal, predicted Fuzzers, p=0.987): dbytes (+0.705); service (+0.634); ct_dst_src_ltm (+0.608)
 
 ## unsw_official-nottl | binary
 
-| rank | Random Forest (F1-macro 0.8481) | XGBoost (F1-macro 0.8444) |
+| rank | Random Forest (F1-macro 0.8154) | XGBoost (F1-macro 0.8031) |
 |---|---|---|
-| 1 | tcprtt (12%) | dload (15%) |
-| 2 | ct_dst_src_ltm (12%) | ct_dst_src_ltm (11%) |
-| 3 | synack (8%) | tcprtt (10%) |
-| 4 | ct_srv_dst (7%) | ackdat (6%) |
-| 5 | ackdat (7%) | synack (5%) |
-| 6 | dload (6%) | service (5%) |
-| 7 | dbytes (3%) | sbytes (5%) |
-| 8 | ct_srv_src (3%) | smean (4%) |
-| 9 | rate (3%) | dmean (3%) |
-| 10 | dinpkt (3%) | dbytes (3%) |
+| 1 | ackdat (16%) | dload (20%) |
+| 2 | tcprtt (11%) | ackdat (17%) |
+| 3 | synack (7%) | ct_srv_dst (6%) |
+| 4 | ct_srv_dst (7%) | dbytes (5%) |
+| 5 | dload (6%) | sbytes (4%) |
+| 6 | ct_dst_src_ltm (4%) | tcprtt (4%) |
+| 7 | dinpkt (4%) | ct_dst_src_ltm (4%) |
+| 8 | dmean (3%) | ct_srv_src (3%) |
+| 9 | rate (3%) | smean (3%) |
+| 10 | ct_srv_src (3%) | synack (3%) |
 
 ![rf unsw_official-nottl binary](unsw_official-nottl/binary/rf/beeswarm.png)
 
 Random Forest examples (waterfalls in `unsw_official-nottl/binary/rf/examples/`):
 
-- **true_positive** (true Attack, predicted Attack, p=1.000): tcprtt (+0.086); ct_dst_src_ltm (+0.072); synack (+0.064)
-- **true_negative** (true Benign, predicted Benign, p=1.000): tcprtt (-0.094); dload (-0.058); ackdat (-0.053)
-- **false_positive** (true Benign, predicted Attack, p=1.000): tcprtt (+0.101); synack (+0.075); ct_srv_dst (+0.066)
-- **false_negative** (true Attack, predicted Benign, p=1.000): ct_dst_src_ltm (-0.134); response_body_len (-0.122); ct_srv_dst (-0.058)
+- **true_positive** (true Attack, predicted Attack, p=1.000): ackdat (+0.105); tcprtt (+0.070); ct_dst_src_ltm (+0.058)
+- **true_negative** (true Benign, predicted Benign, p=1.000): ackdat (-0.097); tcprtt (-0.074); dload (-0.047)
+- **false_positive** (true Benign, predicted Attack, p=1.000): ackdat (+0.108); tcprtt (+0.073); synack (+0.056)
+- **false_negative** (true Attack, predicted Benign, p=0.944): ct_srv_src (-0.077); ct_srv_dst (-0.077); sbytes (-0.075)
 
 ![xgb unsw_official-nottl binary](unsw_official-nottl/binary/xgb/beeswarm.png)
 
 XGBoost examples (waterfalls in `unsw_official-nottl/binary/xgb/examples/`):
 
-- **true_positive** (true Attack, predicted Attack, p=1.000): ct_dst_src_ltm (+1.405); dbytes (+1.242); service (+1.238)
-- **true_negative** (true Benign, predicted Benign, p=1.000): dload (-5.308); state (-1.281); tcprtt (-1.015)
-- **false_positive** (true Benign, predicted Attack, p=1.000): tcprtt (+2.687); ackdat (+1.256); dload (-1.202)
-- **false_negative** (true Attack, predicted Benign, p=1.000): response_body_len (-2.678); ct_dst_ltm (-2.575); ct_dst_src_ltm (-0.711)
+- **true_positive** (true Attack, predicted Attack, p=1.000): ct_dst_sport_ltm (+2.560); sbytes (+1.433); service (+1.057)
+- **true_negative** (true Benign, predicted Benign, p=1.000): dload (-4.557); ackdat (-2.024); ct_srv_src (-1.116)
+- **false_positive** (true Benign, predicted Attack, p=1.000): ackdat (+1.449); ct_srv_dst (+1.099); dload (+0.850)
+- **false_negative** (true Attack, predicted Benign, p=0.992): dload (-4.214); ackdat (-1.802); dloss (-0.523)
 
 ## unsw_official-nottl | multiclass
 
-| rank | Random Forest (F1-macro 0.6156) | XGBoost (F1-macro 0.6130) |
+| rank | Random Forest (F1-macro 0.5427) | XGBoost (F1-macro 0.5327) |
 |---|---|---|
-| 1 | ct_srv_dst (8%) | sbytes (12%) |
-| 2 | sbytes (8%) | dbytes (8%) |
-| 3 | dbytes (6%) | smean (8%) |
-| 4 | dmean (6%) | ct_srv_dst (8%) |
-| 5 | service (5%) | dmean (6%) |
-| 6 | ct_dst_src_ltm (5%) | service (5%) |
-| 7 | smean (5%) | ct_srv_src (4%) |
-| 8 | rate (4%) | ct_dst_src_ltm (4%) |
-| 9 | tcprtt (4%) | dload (4%) |
-| 10 | dload (4%) | sload (4%) |
+| 1 | sbytes (8%) | sbytes (13%) |
+| 2 | ct_dst_src_ltm (7%) | smean (10%) |
+| 3 | dbytes (7%) | service (8%) |
+| 4 | dmean (6%) | dbytes (7%) |
+| 5 | ct_srv_dst (6%) | dmean (7%) |
+| 6 | service (6%) | ct_srv_dst (6%) |
+| 7 | smean (6%) | ct_dst_src_ltm (5%) |
+| 8 | dload (5%) | dload (5%) |
+| 9 | ackdat (4%) | ackdat (4%) |
+| 10 | dloss (3%) | sload (2%) |
 
 ![rf unsw_official-nottl multiclass](unsw_official-nottl/multiclass/rf/importance_by_class.png)
 
 Random Forest examples (waterfalls in `unsw_official-nottl/multiclass/rf/examples/`):
 
-- **correct_Normal** (true Normal, predicted Normal, p=1.000): rate (+0.090); tcprtt (+0.083); synack (+0.077)
-- **correct_Analysis** (true Analysis, predicted Analysis, p=0.786): ct_dst_sport_ltm (+0.117); sbytes (+0.084); proto (+0.076)
-- **correct_Backdoor** (true Backdoor, predicted Backdoor, p=0.972): sbytes (+0.132); dbytes (+0.120); dmean (+0.108)
-- **correct_DoS** (true DoS, predicted DoS, p=0.966): smean (+0.102); sbytes (+0.091); dmean (+0.068)
-- **correct_Exploits** (true Exploits, predicted Exploits, p=1.000): dbytes (+0.141); dloss (+0.084); sbytes (+0.078)
-- **correct_Fuzzers** (true Fuzzers, predicted Fuzzers, p=0.975): dbytes (+0.131); ct_srv_dst (+0.098); sbytes (+0.070)
-- **correct_Generic** (true Generic, predicted Generic, p=1.000): sbytes (+0.194); service (+0.146); smean (+0.088)
-- **correct_Reconnaissance** (true Reconnaissance, predicted Reconnaissance, p=1.000): sbytes (+0.128); sjit (+0.096); smean (+0.084)
-- **correct_Shellcode** (true Shellcode, predicted Shellcode, p=0.972): sbytes (+0.133); smean (+0.117); rate (+0.063)
-- **correct_Worms** (true Worms, predicted Worms, p=0.892): sbytes (+0.174); smean (+0.126); service (+0.079)
-- **confused_Fuzzers_as_Normal** (true Fuzzers, predicted Normal, p=0.985): ct_dst_src_ltm (+0.127); ct_srv_dst (+0.100); dbytes (+0.073)
+- **correct_Normal** (true Normal, predicted Normal, p=1.000): dload (+0.133); ackdat (+0.112); tcprtt (+0.088)
+- **correct_Analysis** (true Analysis, predicted Analysis, p=0.683): sbytes (+0.065); ct_dst_sport_ltm (+0.062); ct_dst_src_ltm (+0.046)
+- **correct_Backdoor** (true Backdoor, predicted Backdoor, p=0.997): dmean (+0.144); sbytes (+0.129); smean (+0.093)
+- **correct_DoS** (true DoS, predicted DoS, p=0.978): dbytes (+0.099); sbytes (+0.090); sloss (+0.077)
+- **correct_Exploits** (true Exploits, predicted Exploits, p=1.000): dbytes (+0.145); dloss (+0.080); sbytes (+0.076)
+- **correct_Fuzzers** (true Fuzzers, predicted Fuzzers, p=0.998): dbytes (+0.106); sbytes (+0.090); ct_dst_src_ltm (+0.076)
+- **correct_Generic** (true Generic, predicted Generic, p=1.000): sbytes (+0.194); service (+0.128); ct_dst_sport_ltm (+0.105)
+- **correct_Reconnaissance** (true Reconnaissance, predicted Reconnaissance, p=1.000): sbytes (+0.126); smean (+0.100); sjit (+0.093)
+- **correct_Shellcode** (true Shellcode, predicted Shellcode, p=0.971): sbytes (+0.117); smean (+0.114); ct_dst_src_ltm (+0.062)
+- **correct_Worms** (true Worms, predicted Worms, p=0.908): sbytes (+0.165); smean (+0.153); service (+0.096)
+- **confused_Normal_as_Fuzzers** (true Normal, predicted Fuzzers, p=0.998): dbytes (+0.110); sbytes (+0.103); spkts (+0.077)
 
 ![xgb unsw_official-nottl multiclass](unsw_official-nottl/multiclass/xgb/importance_by_class.png)
 
 XGBoost examples (waterfalls in `unsw_official-nottl/multiclass/xgb/examples/`):
 
-- **correct_Normal** (true Normal, predicted Normal, p=0.990): dload (+1.562); ackdat (+1.085); dpkts (+0.321)
-- **correct_Analysis** (true Analysis, predicted Analysis, p=0.919): ct_dst_sport_ltm (+1.697); proto (+0.828); smean (+0.659)
-- **correct_Backdoor** (true Backdoor, predicted Backdoor, p=0.978): smean (+1.621); sload (+0.668); dmean (+0.666)
-- **correct_DoS** (true DoS, predicted DoS, p=0.920): dbytes (+0.682); sloss (+0.214); dur (+0.198)
-- **correct_Exploits** (true Exploits, predicted Exploits, p=0.982): service (+0.733); smean (+0.711); dmean (+0.618)
-- **correct_Fuzzers** (true Fuzzers, predicted Fuzzers, p=0.964): dbytes (+0.894); ct_srv_dst (+0.547); synack (+0.407)
-- **correct_Generic** (true Generic, predicted Generic, p=0.990): sbytes (+2.871); service (+0.683); ct_dst_sport_ltm (+0.537)
-- **correct_Reconnaissance** (true Reconnaissance, predicted Reconnaissance, p=0.988): sjit (+1.017); smean (+1.012); sbytes (+0.935)
-- **correct_Shellcode** (true Shellcode, predicted Shellcode, p=0.953): service (+0.596); sbytes (+0.561); smean (+0.465)
-- **correct_Worms** (true Worms, predicted Worms, p=0.979): sbytes (+3.043); smean (+0.460); service (+0.422)
-- **confused_Fuzzers_as_Normal** (true Fuzzers, predicted Normal, p=0.962): ct_dst_src_ltm (+1.302); sloss (+0.899); response_body_len (+0.620)
+- **correct_Normal** (true Normal, predicted Normal, p=0.999): dload (+2.501); ackdat (+1.186); dmean (+0.466)
+- **correct_Analysis** (true Analysis, predicted Analysis, p=0.624): proto (+1.251); dpkts (+0.190); response_body_len (+0.181)
+- **correct_Backdoor** (true Backdoor, predicted Backdoor, p=0.992): smean (+1.575); dmean (+1.097); sbytes (+0.702)
+- **correct_DoS** (true DoS, predicted DoS, p=0.973): spkts (+0.697); dbytes (+0.647); dloss (+0.422)
+- **correct_Exploits** (true Exploits, predicted Exploits, p=0.991): service (+0.853); dbytes (+0.614); dmean (+0.482)
+- **correct_Fuzzers** (true Fuzzers, predicted Fuzzers, p=0.986): dbytes (+0.654); service (+0.556); sbytes (+0.535)
+- **correct_Generic** (true Generic, predicted Generic, p=0.999): sbytes (+3.596); ct_srv_src (+0.767); service (+0.515)
+- **correct_Reconnaissance** (true Reconnaissance, predicted Reconnaissance, p=0.996): smean (+2.063); sbytes (+1.390); dmean (+0.677)
+- **correct_Shellcode** (true Shellcode, predicted Shellcode, p=0.972): service (+0.927); sbytes (+0.850); smean (+0.377)
+- **correct_Worms** (true Worms, predicted Worms, p=0.993): sbytes (+3.084); smean (+0.893); service (+0.785)
+- **confused_Normal_as_Fuzzers** (true Normal, predicted Fuzzers, p=0.986): dbytes (+0.868); service (+0.665); ct_dst_src_ltm (+0.538)
 
 ## UNSW-NB15 with vs. without TTL features
 
@@ -355,10 +355,10 @@ Does removing `sttl`/`dttl`/`ct_state_ttl` make the model rely on behaviour, or 
 
 | task | model | F1-macro with TTL | F1-macro without | TTL share of importance | TTL ranks | top 5 without TTL | biggest risers |
 |---|---|---|---|---|---|---|---|
-| binary | Random Forest | 0.8540 | 0.8481 | 38% | sttl #1, ct_state_ttl #2, dttl #4 | tcprtt, ct_dst_src_ltm, synack, ct_srv_dst, ackdat | tcprtt (#8 -> #1), rate (#16 -> #9), dinpkt (#17 -> #10), synack (#9 -> #3), ackdat (#11 -> #5) |
-| binary | XGBoost | 0.8451 | 0.8444 | 43% | sttl #1, ct_state_ttl #3, dttl #18 | dload, ct_dst_src_ltm, tcprtt, ackdat, synack | state (#39 -> #12), ackdat (#19 -> #4), tcprtt (#17 -> #3), synack (#15 -> #5), dload (#9 -> #1) |
-| multiclass | Random Forest | 0.6396 | 0.6156 | 20% | sttl #1, ct_state_ttl #2, dttl #12 | ct_srv_dst, sbytes, dbytes, dmean, service | ackdat (#25 -> #14), rate (#18 -> #8), tcprtt (#19 -> #9), synack (#21 -> #12), dmean (#9 -> #4) |
-| multiclass | XGBoost | 0.6319 | 0.6130 | 16% | sttl #1, ct_state_ttl #11, dttl #16 | sbytes, dbytes, smean, ct_srv_dst, dmean | ackdat (#26 -> #11), dload (#19 -> #9), dbytes (#4 -> #2), dmean (#7 -> #5), ct_srv_src (#9 -> #7) |
+| binary | Random Forest | 0.8035 | 0.8154 | 44% | sttl #1, ct_state_ttl #2, dttl #3 | ackdat, tcprtt, synack, ct_srv_dst, dload | sload (#21 -> #11), tcprtt (#10 -> #2), dmean (#16 -> #8), sloss (#20 -> #12), dinpkt (#14 -> #7) |
+| binary | XGBoost | 0.8238 | 0.8031 | 53% | sttl #1, ct_state_ttl #2, dttl #12 | dload, ackdat, ct_srv_dst, dbytes, sbytes | state (#32 -> #11), ackdat (#20 -> #2), tcprtt (#15 -> #6), dloss (#22 -> #13), dload (#9 -> #1) |
+| multiclass | Random Forest | 0.5589 | 0.5427 | 19% | sttl #1, ct_state_ttl #4, dttl #13 | sbytes, ct_dst_src_ltm, dbytes, dmean, ct_srv_dst | ackdat (#27 -> #9), tcprtt (#24 -> #11), synack (#21 -> #12), dmean (#9 -> #4), dbytes (#6 -> #3) |
+| multiclass | XGBoost | 0.5409 | 0.5327 | 16% | sttl #2, ct_state_ttl #9, dttl #13 | sbytes, smean, service, dbytes, dmean | ackdat (#26 -> #9), dload (#18 -> #8), synack (#17 -> #12), ct_srv_src (#14 -> #11), ct_srv_dst (#8 -> #6) |
 
 ![TTL binary rf](ttl_comparison/binary_rf.png)
 ![TTL binary xgb](ttl_comparison/binary_xgb.png)

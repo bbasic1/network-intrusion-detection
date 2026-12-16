@@ -4,23 +4,23 @@
   "model": "rf",
   "units": "probability",
   "base_values": {
-    "Attack": 0.500077
+    "Attack": 0.500106
   },
-  "n_test": 99609,
+  "n_test": 52738,
   "n_explained": 1004,
   "min_per_class": 20,
-  "shap_seconds": 97.6,
-  "total_seconds": 102.9,
+  "shap_seconds": 365.9,
+  "total_seconds": 374.2,
   "top10": [
+    "ackdat",
     "tcprtt",
-    "ct_dst_src_ltm",
     "synack",
     "ct_srv_dst",
-    "ackdat",
     "dload",
-    "dbytes",
-    "ct_srv_src",
+    "ct_dst_src_ltm",
+    "dinpkt",
+    "dmean",
     "rate",
-    "dinpkt"
+    "ct_srv_src"
   ]
 }

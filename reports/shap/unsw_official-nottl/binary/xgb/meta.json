@@ -4,23 +4,23 @@
   "model": "xgb",
   "units": "log-odds",
   "base_values": {
-    "Attack": 0.086841
+    "Attack": -0.002236
   },
-  "n_test": 99609,
+  "n_test": 52738,
   "n_explained": 1004,
   "min_per_class": 20,
-  "shap_seconds": 0.4,
-  "total_seconds": 4.0,
+  "shap_seconds": 0.7,
+  "total_seconds": 4.4,
   "top10": [
     "dload",
-    "ct_dst_src_ltm",
-    "tcprtt",
     "ackdat",
-    "synack",
-    "service",
+    "ct_srv_dst",
+    "dbytes",
     "sbytes",
+    "tcprtt",
+    "ct_dst_src_ltm",
+    "ct_srv_src",
     "smean",
-    "dmean",
-    "dbytes"
+    "synack"
   ]
 }
