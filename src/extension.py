@@ -78,10 +78,16 @@ RUNS = [
     ("cic_time", "binary"),
     ("unsw_official", "binary"),
     ("unsw_official-nottl", "binary"),
+    ("cross_cic_to_unsw", "binary"),
+    ("cross_unsw_to_cic", "binary"),
     ("cic_random", "multiclass"),
     ("unsw_official", "multiclass"),
     ("unsw_official-nottl", "multiclass"),
 ]
+CROSS_SPLITS = {
+    "cross_cic_to_unsw": ("CIC-IDS2017", "UNSW-NB15"),
+    "cross_unsw_to_cic": ("UNSW-NB15", "CIC-IDS2017"),
+}
 DEFAULT_RATIOS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
 POLICIES = ["f1", "default_0.5", "bayes_raw", "bayes_calibrated", "min_cost", "oracle"]
 
@@ -279,6 +285,8 @@ def run(split: str, task: str, models: list[str], args) -> tuple[list[dict], lis
         P_te = predict(b, X_te)
         base = {"split": split, "task": task, "model": m, "n_cal": len(cal), "n_sel": len(sel),
                 "n_test": len(y_te)}
+        if split in CROSS_SPLITS:
+            base["source"], base["target"] = CROSS_SPLITS[split]
         print(f"-> {MODEL_LABELS[m]}: predicted in {time.perf_counter() - t:.0f}s", end="", flush=True)
 
         if task == "binary":
