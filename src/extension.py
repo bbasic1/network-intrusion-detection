@@ -387,10 +387,12 @@ def binary_calibration_section(cal: pd.DataFrame) -> list[str]:
         "*best* = calibrator with the lowest Brier score on the validation selection half "
         "(chosen without looking at the test set).",
         "",
-        "| split | model | attack rate | mean P(attack) raw | ECE raw | ECE Platt | ECE isotonic "
-        "| ECE prior | Brier raw | Brier best | log loss raw | log loss best | best |",
-        "|---|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| split | model | attack rate val | attack rate test | mean P(attack) raw | ECE raw | ECE Platt "
+        "| ECE isotonic | ECE prior | Brier raw | Brier best | log loss raw | log loss best | best |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|---|---|",
     ]
+    v = cal[(cal["task"] == "binary") & (cal["eval_set"] == "val_selection") & (cal["method"] == "raw")]
+    val_rate = v.groupby("split")["attack_rate"].first()
     for split, task in _run_order(t):
         for m in MODEL_NAMES:
             g = t[(t["split"] == split) & (t["model"] == m)].set_index("method")
@@ -398,7 +400,8 @@ def binary_calibration_section(cal: pd.DataFrame) -> list[str]:
                 continue
             best = g["best_method"].iloc[0]
             lines.append(
-                f"| {split} | {MODEL_LABELS[m]} | {_fmt(g.loc['raw', 'attack_rate'])} "
+                f"| {split} | {MODEL_LABELS[m]} | {_fmt(val_rate.get(split, np.nan))} "
+                f"| {_fmt(g.loc['raw', 'attack_rate'])} "
                 f"| {_fmt(g.loc['raw', 'mean_p'])} | {_fmt(g.loc['raw', 'ece'])} "
                 f"| {_fmt(g.loc['platt', 'ece'])} | {_fmt(g.loc['isotonic', 'ece'])} "
                 f"| {_fmt(g.loc['prior', 'ece'])} | {_fmt(g.loc['raw', 'brier'], 4)} "
@@ -408,13 +411,17 @@ def binary_calibration_section(cal: pd.DataFrame) -> list[str]:
     raw = t[t["method"] == "raw"]
     best = t[t["method"] == t["best_method"]]
     over = (raw["mean_p"] > raw["attack_rate"]).mean()
+    shifted = [s for s in val_rate.index if s in set(raw["split"])
+               and abs(val_rate[s] - raw.loc[raw["split"] == s, "attack_rate"].iloc[0]) > 0.02]
     lines += [
         "",
         f"On average the raw scores have ECE **{raw['ece'].mean():.3f}**; the selected calibrator "
         f"brings it to **{best['ece'].mean():.3f}** (Brier {raw['brier'].mean():.4f} -> "
         f"{best['brier'].mean():.4f}). In {over:.0%} of the runs the mean raw P(attack) is above the "
-        "real attack rate: the balanced class weights from training make the models over-predict "
-        "attacks, which is what the prior correction undoes.",
+        "test attack rate. "
+        + (f"In {', '.join(shifted)} the attack rate of the validation rows differs from the test set "
+           "(prior shift), so a calibrator fitted on validation rows cannot be right on the test set."
+           if shifted else "Validation and test have the same attack rate in every split."),
         "",
     ]
     for split, _ in _run_order(t):
