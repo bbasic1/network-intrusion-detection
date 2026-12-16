@@ -122,3 +122,78 @@ def min_cost_threshold(y: np.ndarray, p: np.ndarray, cm: CostMatrix) -> float:
     """Threshold with the lowest total cost on (y, p) - tune it on validation rows."""
     thr, cost = cost_by_threshold(y, p, cm)
     return float(thr[int(np.argmin(cost))])
+
+
+# ---------------------------------------------------------------------------
+# Cost curves
+# ---------------------------------------------------------------------------
+
+POLICY_COLORS = {
+    "f1": "#666666",
+    "default_0.5": "#9bbfe9",
+    "bayes_raw": "#d03b3b",
+    "bayes_calibrated": "#00b894",
+    "min_cost": "#257de0",
+    "oracle": "#191919",
+}
+POLICY_LABELS = {
+    "f1": "best-F1 threshold (step 2)",
+    "default_0.5": "threshold 0.5",
+    "bayes_raw": "Bayes threshold, raw scores",
+    "bayes_calibrated": "Bayes threshold, calibrated",
+    "min_cost": "min-cost threshold (validation)",
+    "oracle": "best possible on test",
+}
+
+
+def plot_cost_curves(
+    panels: dict[str, dict[str, tuple[np.ndarray, np.ndarray]]],
+    title: str,
+    out_path,
+    main_ratio: float | None = None,
+) -> None:
+    """One panel per model; in each, normalised cost vs cost ratio for every policy.
+
+    panels: panel title -> {policy: (ratios, normalised_costs)}.
+    """
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from src.evaluate import GRID, TEXT, TEXT_2
+
+    n = len(panels)
+    ncol = min(n, 2)
+    nrow = int(np.ceil(n / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(5.2 * ncol, 3.8 * nrow), squeeze=False, sharey=True)
+    for ax, (name, curves) in zip(axes.flat, panels.items()):
+        for policy, (r, c) in curves.items():
+            ax.plot(
+                r, c, lw=1.4 if policy == "oracle" else 1.8,
+                ls=":" if policy == "oracle" else "-",
+                color=POLICY_COLORS.get(policy, TEXT_2), label=POLICY_LABELS.get(policy, policy),
+            )
+        ax.axhline(1.0, color=TEXT_2, lw=0.8, ls="--")
+        if main_ratio:
+            ax.axvline(main_ratio, color=GRID, lw=1.2)
+        ax.set_xscale("log")
+        ax.set_title(name, fontsize=9, color=TEXT, loc="left")
+        ax.set_xlabel("cost ratio (missed attack : false alarm)", color=TEXT_2, fontsize=8)
+        ax.set_ylabel("cost / cost of best trivial policy", color=TEXT_2, fontsize=8)
+        ax.grid(color=GRID, lw=0.8)
+        for s in ("top", "right"):
+            ax.spines[s].set_visible(False)
+    for ax in list(axes.flat)[n:]:
+        ax.axis("off")
+    top = max((np.nanmax(c) for cs in panels.values() for _, c in cs.values()), default=1.0)
+    for ax in axes.flat:
+        ax.set_ylim(0, min(max(1.1, top * 1.05), 3.0))
+    top_margin = 0.8 if nrow == 1 else 0.88
+    fig.tight_layout(rect=(0, 0, 1, top_margin))
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper left", bbox_to_anchor=(0.01, top_margin + (1 - top_margin) * 0.7),
+               ncol=3, frameon=False, fontsize=8)
+    fig.suptitle(title, x=0.01, y=0.99, ha="left", va="top", fontsize=11, color=TEXT)
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
