@@ -1,0 +1,15 @@
+,pred_BENIGN,pred_Attempted,pred_Botnet,pred_DDoS,pred_DoS GoldenEye,pred_DoS Hulk,pred_DoS Slowhttptest,pred_DoS Slowloris,pred_FTP-Patator,pred_Infiltration - Portscan,pred_Other,pred_Portscan,pred_SSH-Patator,pred_WebAttack
+true_BENIGN,213259,232,0,0,3,2,6,11,0,32,9,16,0,2
+true_Attempted,6,1356,0,0,0,0,0,0,0,0,0,0,0,1
+true_Botnet,0,0,111,0,0,0,0,0,0,0,0,0,0,0
+true_DDoS,1,0,0,14271,0,0,0,0,0,0,0,0,0,0
+true_DoS GoldenEye,1,0,0,0,1133,0,1,0,0,0,0,0,0,0
+true_DoS Hulk,1,0,0,0,0,23765,4,0,0,0,0,0,0,0
+true_DoS Slowhttptest,2,0,0,0,0,0,259,0,0,0,0,0,0,0
+true_DoS Slowloris,2,1,0,0,0,0,0,576,0,0,0,0,0,0
+true_FTP-Patator,0,1,0,0,0,0,0,0,595,0,0,0,0,0
+true_Infiltration - Portscan,16,0,0,0,0,0,0,0,0,899,0,4,0,0
+true_Other,0,0,0,0,0,0,0,0,0,0,7,0,0,0
+true_Portscan,3,1,0,0,0,0,0,0,0,1,0,231,0,0
+true_SSH-Patator,1,0,0,0,0,0,0,0,0,0,0,0,443,0
+true_WebAttack,1,0,0,0,0,0,0,0,0,0,0,0,0,14

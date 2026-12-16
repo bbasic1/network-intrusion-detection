@@ -1,0 +1,41 @@
+{
+  "split": "unsw_official-nottl",
+  "task": "multiclass",
+  "model": "rf",
+  "sample_frac": 1.0,
+  "class_weight": "balanced",
+  "n_train": 45849,
+  "n_val": 8091,
+  "n_test": 99609,
+  "n_features": 39,
+  "train_seconds": 2.8,
+  "predict_seconds": 1.0,
+  "val": {
+    "accuracy": 0.8845630947966877,
+    "balanced_accuracy": 0.7448231775621779,
+    "f1_macro": 0.7007561539006126,
+    "f1_weighted": 0.8895879229456715,
+    "pr_auc_macro": 0.7349846956755325,
+    "pr_auc_weighted": 0.9448407108413368
+  },
+  "test": {
+    "accuracy": 0.8111516027668183,
+    "balanced_accuracy": 0.6128571342042635,
+    "f1_macro": 0.6155919982540938,
+    "f1_weighted": 0.7989411758193405,
+    "pr_auc_macro": 0.6387292653509823,
+    "pr_auc_weighted": 0.890702495746359
+  },
+  "class_names": [
+    "Normal",
+    "Analysis",
+    "Backdoor",
+    "DoS",
+    "Exploits",
+    "Fuzzers",
+    "Generic",
+    "Reconnaissance",
+    "Shellcode",
+    "Worms"
+  ]
+}
