@@ -1,5 +1,5 @@
 kind,test_row,output,true,predicted,p_predicted,top_features
-true_positive,76076,,Attack,Attack,0.9999942779541016,dbytes (+2.504); sttl (+1.466); service (+0.987)
-true_negative,4071,,Benign,Benign,0.9999933242797852,sttl (-7.808); ct_dst_src_ltm (-1.906); ct_state_ttl (-1.613)
-false_positive,81248,,Benign,Attack,0.9999774694442749,dbytes (+2.006); ct_dst_src_ltm (+1.653); sttl (+1.281)
-false_negative,97618,,Attack,Benign,0.9998757243156433,ct_dst_ltm (-2.564); response_body_len (-2.397); ct_dst_src_ltm (-0.895)
+true_positive,32926,,Attack,Attack,0.99994957447052,dbytes (+1.838); sttl (+1.560); ct_srv_dst (+0.671)
+true_negative,8498,,Benign,Benign,0.9999925494194031,sttl (-6.476); ct_state_ttl (-2.383); ct_srv_dst (-0.617)
+false_positive,26865,,Benign,Attack,0.9983528852462769,sttl (+1.500); ct_srv_dst (+0.910); ct_srv_src (+0.579)
+false_negative,703,,Attack,Benign,0.9597174525260925,ct_srv_src (-3.170); ct_srv_dst (-1.206); sttl (+1.069)

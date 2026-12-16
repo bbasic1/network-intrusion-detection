@@ -1,6 +1,6 @@
 {
-  "roc_auc": 0.9998271577777778,
-  "accuracy": 0.9944666666666667,
+  "roc_auc": 0.9997598755555557,
+  "accuracy": 0.9948,
   "n_per_dataset": 50000,
   "top_features": [
     "fwd_bwd_byte_ratio",
@@ -8,22 +8,22 @@
     "packets_per_s",
     "bwd_pkt_len_mean",
     "bwd_pkts",
-    "fwd_pkts",
     "duration_s",
+    "fwd_pkts",
     "bytes_per_s",
     "fwd_pkt_len_mean",
     "bwd_bytes"
   ],
   "importances": {
-    "fwd_bwd_byte_ratio": 0.183,
-    "fwd_bytes": 0.1326,
-    "packets_per_s": 0.1261,
-    "bwd_pkt_len_mean": 0.1059,
-    "bwd_pkts": 0.0983,
-    "fwd_pkts": 0.0943,
-    "duration_s": 0.0831,
-    "bytes_per_s": 0.0753,
-    "fwd_pkt_len_mean": 0.0559,
-    "bwd_bytes": 0.0456
+    "fwd_bwd_byte_ratio": 0.1765,
+    "fwd_bytes": 0.131,
+    "packets_per_s": 0.1189,
+    "bwd_pkt_len_mean": 0.1099,
+    "bwd_pkts": 0.0973,
+    "duration_s": 0.0922,
+    "fwd_pkts": 0.0902,
+    "bytes_per_s": 0.0756,
+    "fwd_pkt_len_mean": 0.0623,
+    "bwd_bytes": 0.0462
   }
 }

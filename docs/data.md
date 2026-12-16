@@ -27,6 +27,7 @@
 3. Open the **"Training and Testing Sets"** subfolder.
 4. Download `UNSW_NB15_training-set.csv` and `UNSW_NB15_testing-set.csv`.
 5. Place both files into `data/raw/unsw-nb15/`.
+6. Check the row counts: `UNSW_NB15_training-set.csv` must have 175,341 rows and `UNSW_NB15_testing-set.csv` 82,332. Some copies have the two file names swapped; if so, rename them before preprocessing.
 
 ---
 
@@ -66,14 +67,14 @@
   * **Binary (`y_binary`):** `0` (Normal): 93,000 | `1` (Attack): 164,673
   * **Multiclass (`y_multi`):** `Normal`: 93,000 | `Generic`: 58,871 | `Exploits`: 44,525 | `Fuzzers`: 24,246 | `DoS`: 16,353 | `Reconnaissance`: 13,987 | `Analysis`: 2,677 | `Backdoor`: 2,329 | `Shellcode`: 1,511 | `Worms`: 174
 * **Class Counts (Cleaned):**
-  * **Binary (`y_binary`):** `0` (Normal): 85,565 | `1` (Attack): 67,984
-  * **Multiclass (`y_multi`):** `Normal`: 85,565 | `Exploits`: 25,825 | `Fuzzers`: 19,018 | `Reconnaissance`: 8,664 | `Generic`: 7,326 | `DoS`: 4,304 | `Shellcode`: 1,449 | `Analysis`: 810 | `Backdoor`: 425 | `Worms`: 163
-  * **Official train (`official_split = train`, 53,940 rows):**
-    * **Binary:** `0` (Normal): 34,200 | `1` (Attack): 19,740
-    * **Multiclass:** `Normal`: 34,200 | `Exploits`: 7,126 | `Fuzzers`: 4,388 | `Generic`: 3,640 | `Reconnaissance`: 2,469 | `DoS`: 1,315 | `Shellcode`: 377 | `Analysis`: 312 | `Backdoor`: 70 | `Worms`: 43
-  * **Official test (`official_split = test`, 99,609 rows):**
-    * **Binary:** `0` (Normal): 51,365 | `1` (Attack): 48,244
-    * **Multiclass:** `Normal`: 51,365 | `Exploits`: 18,699 | `Fuzzers`: 14,630 | `Reconnaissance`: 6,195 | `Generic`: 3,686 | `DoS`: 2,989 | `Shellcode`: 1,072 | `Analysis`: 498 | `Backdoor`: 355 | `Worms`: 120
+  * **Binary (`y_binary`):** `0` (Normal): 85,416 | `1` (Attack): 68,133
+  * **Multiclass (`y_multi`):** `Normal`: 85,416 | `Exploits`: 25,806 | `Fuzzers`: 19,150 | `Reconnaissance`: 8,646 | `Generic`: 7,305 | `DoS`: 4,190 | `Shellcode`: 1,453 | `Analysis`: 836 | `Backdoor`: 583 | `Worms`: 164
+  * **Official train (`official_split = train`, 100,811 rows):**
+    * **Binary:** `0` (Normal): 51,661 | `1` (Attack): 49,150
+    * **Multiclass:** `Normal`: 51,661 | `Exploits`: 18,721 | `Fuzzers`: 14,815 | `Reconnaissance`: 6,422 | `Generic`: 3,924 | `DoS`: 3,004 | `Shellcode`: 1,088 | `Analysis`: 542 | `Backdoor`: 513 | `Worms`: 121
+  * **Official test (`official_split = test`, 52,738 rows):**
+    * **Binary:** `0` (Normal): 33,755 | `1` (Attack): 18,983
+    * **Multiclass:** `Normal`: 33,755 | `Exploits`: 7,085 | `Fuzzers`: 4,335 | `Generic`: 3,381 | `Reconnaissance`: 2,224 | `DoS`: 1,186 | `Shellcode`: 365 | `Analysis`: 294 | `Backdoor`: 70 | `Worms`: 43
 * **Known Label & Data Problems:**
   * `service` contains `"-"` in 141,321 raw rows (54.85%), denoting flows without an identified application-layer protocol (preserved as a valid categorical level).
   * `Backdoor` vs. `Backdoors` naming inconsistency across raw files.

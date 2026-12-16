@@ -92,23 +92,25 @@ Run of 16 Dec 2026: 1,000 stratified test rows per model, plus example rows. Num
 
 ### UNSW-NB15
 
-- **TTL dominates.** `sttl` is the top feature of both binary models (15% RF, 35% XGBoost). The three TTL
-  features together carry 38% (RF) and 43% (XGBoost) of the importance. The confident true negatives are almost entirely
-  `sttl`/`ct_state_ttl` (XGBoost: `sttl` alone -7.8 log-odds). Beyond TTL the models use connection-count
-  features (`ct_dst_src_ltm`, `ct_srv_dst`), `service` and `dbytes`. Missed attacks have low
-  `ct_dst_src_ltm`/`ct_dst_ltm` and a non-zero `response_body_len`, i.e. they look like ordinary single requests.
-- **Without TTL the models find another topology shortcut.** F1-macro barely changes (RF 0.854 -> 0.848,
-  XGBoost 0.845 -> 0.844). The TCP handshake timings take over: `tcprtt` moves from #8 to #1 (RF) and from #17 to #3
-  (XGBoost), `synack` and `ackdat` from around #10-#19 to the top 5, and XGBoost's top feature becomes `dload`.
+- **TTL dominates.** `sttl` is the top feature of both binary models (18% RF, 37% XGBoost). The three TTL
+  features together carry 44% (RF) and 53% (XGBoost) of the importance. The confident true negatives are mostly
+  `sttl`/`ct_state_ttl` (XGBoost: `sttl` alone -6.5 log-odds), and TTL also drives the worst false positives.
+  Beyond TTL the models use connection-count features (`ct_srv_dst`, `ct_dst_src_ltm`), `ackdat` (RF) and `dbytes`
+  (XGBoost). The worst missed attacks are pulled towards *Benign* by `ct_srv_src` and `ct_srv_dst`.
+- **Without TTL the models find another topology shortcut.** F1-macro changes little (RF 0.804 -> 0.815,
+  XGBoost 0.824 -> 0.803). The TCP handshake timings take over: `ackdat` moves from #5 to #1 (RF) and from #20 to #2
+  (XGBoost), `tcprtt` from #10 to #2 (RF) and from #15 to #6 (XGBoost), and XGBoost's top feature becomes `dload`.
+  `tcprtt`, `synack` and `ackdat` together then carry 34% (RF) and 23% (XGBoost) of the importance.
   Round-trip time, like TTL, measures the *network distance* between attacker and victim subnets in the
-  testbed. The worst XGBoost false positive without TTL is driven by `tcprtt` (+2.7 log-odds). Dropping TTL alone
+  testbed. The worst false positives without TTL are driven by `ackdat` (XGBoost: +1.4 log-odds). Dropping TTL alone
   therefore does not give a "behaviour-only" model. A further ablation would drop the RTT features as well.
-- **Multiclass relies less on TTL** (16-20% of importance). Attack families are separated mainly by payload
-  size and timing: `sbytes`/`smean` (*Generic*, *Worms*, *Shellcode*, *Backdoor*), `sjit` (*Reconnaissance*),
-  `ct_dst_sport_ltm` (*Analysis*). These are more plausible behavioural signals, The multiclass F1
-  still drops more without TTL (RF 0.640 -> 0.616), because the confident *Normal* predictions rest on
-  `ct_state_ttl`/`sttl`.
-  The most frequent confusion is *Fuzzers predicted as Normal*.
+- **Multiclass relies less on TTL** (16-19% of importance). Attack families are separated mainly by payload
+  size and service: `sbytes`/`smean` (*Generic*, *Worms*, *Backdoor*, *Reconnaissance*), `service` (*Generic*,
+  *Shellcode*, *Worms*). These are more plausible behavioural signals. The multiclass F1
+  still drops slightly without TTL (RF 0.559 -> 0.543, XGBoost 0.541 -> 0.533), because the confident *Normal*
+  predictions rest on `sttl`/`ct_state_ttl`.
+  The most frequent confusion is *Normal predicted as Fuzzers*, which matches the binary models' high
+  false-positive rate (25-30% for the tree models).
 
 ### Overall
 

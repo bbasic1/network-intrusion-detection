@@ -4,13 +4,13 @@
   "model": "xgb",
   "units": "log-odds",
   "base_values": {
-    "Attack": 0.002222
+    "Attack": 0.003739
   },
   "n_test": 1715198,
   "n_explained": 1004,
   "min_per_class": 20,
-  "shap_seconds": 0.6,
-  "total_seconds": 9.0,
+  "shap_seconds": 0.5,
+  "total_seconds": 9.6,
   "top10": [
     "packets_per_s",
     "fwd_bytes",
@@ -18,9 +18,9 @@
     "bwd_pkt_len_mean",
     "fwd_bwd_byte_ratio",
     "bwd_bytes",
-    "bytes_per_s",
     "fwd_pkts",
     "duration_s",
+    "bytes_per_s",
     "bwd_pkts"
   ]
 }
