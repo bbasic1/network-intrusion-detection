@@ -125,7 +125,7 @@ XGBoost examples (waterfalls in `cic_time/binary/xgb/examples/`):
 
 ## cross_cic_to_unsw | binary
 
-| rank | Random Forest (F1-macro ) | XGBoost (F1-macro ) |
+| rank | Random Forest (F1-macro 0.3571 on target) | XGBoost (F1-macro 0.3621 on target) |
 |---|---|---|
 | 1 | bwd_pkt_len_mean (37%) | bwd_pkt_len_mean (34%) |
 | 2 | bwd_bytes (18%) | bwd_bytes (15%) |
@@ -158,7 +158,7 @@ XGBoost examples (waterfalls in `cross_cic_to_unsw/binary/xgb/examples/`):
 
 ## cross_unsw_to_cic | binary
 
-| rank | Random Forest (F1-macro ) | XGBoost (F1-macro ) |
+| rank | Random Forest (F1-macro 0.2656 on target) | XGBoost (F1-macro 0.3125 on target) |
 |---|---|---|
 | 1 | packets_per_s (24%) | packets_per_s (20%) |
 | 2 | fwd_bytes (20%) | fwd_bytes (16%) |

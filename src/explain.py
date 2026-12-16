@@ -66,6 +66,8 @@ from src.splits import TTL_FEATURES, load_split  # noqa: E402
 MODELS_DIR = ROOT / "models"
 SHAP_DIR = ROOT / "reports" / "shap"
 RESULTS_SUMMARY = ROOT / "reports" / "results" / "summary.csv"
+SHIFT_RESULTS = ROOT / "reports" / "shift" / "results.csv"
+SHIFT_DIRECTIONS = {"cross_cic_to_unsw": "cic_to_unsw", "cross_unsw_to_cic": "unsw_to_cic"}
 
 TREE_MODELS = ["rf", "xgb"]
 TTL_COLOR = "#d03b3b"
@@ -575,6 +577,14 @@ def ttl_comparison(task: str, model: str, top: int = 15) -> dict | None:
 
 
 def _f1(split: str, task: str, model: str) -> str:
+    """Test F1-macro of a run: reports/results for normal splits, reports/shift for cross splits."""
+    if split in SHIFT_DIRECTIONS:
+        if not SHIFT_RESULTS.exists():
+            return ""
+        df = pd.read_csv(SHIFT_RESULTS)
+        row = df[(df["direction"] == SHIFT_DIRECTIONS[split]) & (df["model"] == model)
+                 & (df["setting"] == "cross")]
+        return f"{row['f1_macro'].iloc[0]:.4f} on target" if len(row) else ""
     if not RESULTS_SUMMARY.exists():
         return ""
     df = pd.read_csv(RESULTS_SUMMARY)
