@@ -167,6 +167,52 @@ XGBoost 0.009 -> 0.007).
 Averaged over all binary runs, ECE goes only from 0.078 to 0.075: the in-distribution runs had
 little to fix, and the shifted ones cannot be fixed from validation data.
 
+**3. A cost-based threshold beats the F1 threshold.** With a missed attack worth 10 false alarms,
+the Bayes threshold on calibrated probabilities (t = 1/11 = 0.09) is cheaper than the best-F1
+threshold from step 2 in 88% of the in-domain runs, with a median cost reduction of 17%. Examples:
+Logistic Regression on `cic_random` 53.5 -> 34.0 per 1000 flows (-37%), MLP on `unsw_official`
+331.8 -> 270.1 (-19%), MLP on `cic_time` 493.3 -> 312.2 (-37%). On `cic_random` it comes within about
+10% of the *oracle* (the best threshold chosen on the test set itself), without any tuning. The
+exceptions are Random Forest on UNSW-NB15 with and without TTL, where the best-F1 threshold is
+cheaper (246.4 vs. 266.4 and 267.6 vs. 268.0), again a consequence of the prior shift above.
+
+**4. On UNSW-NB15, a cost-aware detector must flag almost everything.** At ratio 10 every Bayes-
+calibrated UNSW model reaches a recall of 0.99-1.00 at a false-positive rate of 0.41-0.50. Benign and
+attack flows overlap so much that catching nearly all attacks is only possible by also flagging
+four to five in ten benign flows. A normalised cost of about 0.42 (0.54 for Logistic Regression
+without TTL; oracle 0.38-0.54) means the models save a bit more than half of what the best
+trivial policy ("flag everything") would cost, a far more sober picture than the F1 scores from
+step 2 suggest. The cost curves show the same for every ratio.
+
+**5. Under a temporal shift the threshold from the past is too strict.** On `cic_time` the oracle
+is far cheaper than any policy that only uses Monday-Wednesday data (Random Forest: oracle 35.9 vs.
+165.6 Bayes-calibrated and 192.0 best-F1; XGBoost 60.0 vs. 180.8). The scores still rank the new
+attacks reasonably, but many new attacks get lower scores than the old ones did, so a lower
+threshold would be needed. Interestingly, the Bayes rule on *raw* scores is cheaper than on calibrated ones
+here (RF 103.8 vs. 165.6), because the balanced class weights push raw scores up and so flag more,
+which happens to be the right direction on the new days.
+
+**6. Calibration does not survive the cross-dataset shift.** Calibrated on the source dataset, the
+models reach ECE 0.000-0.011 on held-out source rows, but 0.31-0.61 on the target (mean 0.439), and
+the source calibration makes the target ECE *worse* than the raw scores for all four CIC -> UNSW
+models (e.g. XGBoost 0.400 -> 0.419).
+- CIC-IDS2017 -> UNSW-NB15: the models predict a mean P(attack) of 0.04-0.13 while 44% of the
+  target flows are attacks. With the Bayes threshold they miss most attacks and cost 6-7 times as
+  much as simply flagging every flow (normalised cost 5.9-7.1; best-F1 threshold 6.9-8.0).
+- UNSW-NB15 -> CIC-IDS2017: the opposite. Mean P(attack) 0.38-0.74 against an attack rate of
+  0.17, so the models raise mostly false alarms; normalised cost 0.81-1.31.
+- Even the oracle threshold on the target is no better than a trivial policy (normalised 0.97-1.00)
+  for every model except Logistic Regression and MLP from UNSW to CIC (0.88 and 0.80). Here no
+  threshold helps, because the ranking itself does not carry over (see `docs/shift_test.md`).
+
+**Conclusion.** Calibration and cost-sensitive thresholds pay off when the deployment data look
+like the validation data: a threshold derived from the cost ratio is cheaper than the F1 threshold
+in most runs and needs no tuning. They do not repair a shift. A new time period, a different attack
+rate or a different network each break the calibration, and the cost-optimal threshold with it. For
+a SOC this means the probability shown to an analyst, and the alert threshold, must be re-calibrated
+on a small labelled sample from the network where the detector runs, and monitored over time
+(for instance by comparing the mean predicted P(attack) with the confirmed attack rate).
+
 ## References
 
 - Platt, J. (1999). Probabilistic outputs for support vector machines and comparisons to regularized likelihood methods.
