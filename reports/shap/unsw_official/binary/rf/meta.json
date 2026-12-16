@@ -1,0 +1,26 @@
+{
+  "split": "unsw_official",
+  "task": "binary",
+  "model": "rf",
+  "units": "probability",
+  "base_values": {
+    "Attack": 0.500077
+  },
+  "n_test": 99609,
+  "n_explained": 1004,
+  "min_per_class": 20,
+  "shap_seconds": 190.5,
+  "total_seconds": 197.1,
+  "top10": [
+    "sttl",
+    "ct_state_ttl",
+    "ct_dst_src_ltm",
+    "dttl",
+    "ct_srv_dst",
+    "service",
+    "dbytes",
+    "tcprtt",
+    "synack",
+    "dload"
+  ]
+}

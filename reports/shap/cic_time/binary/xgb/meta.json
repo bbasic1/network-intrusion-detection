@@ -1,0 +1,26 @@
+{
+  "split": "cic_time",
+  "task": "binary",
+  "model": "xgb",
+  "units": "log-odds",
+  "base_values": {
+    "Attack": 0.101215
+  },
+  "n_test": 607310,
+  "n_explained": 1004,
+  "min_per_class": 20,
+  "shap_seconds": 0.1,
+  "total_seconds": 10.4,
+  "top10": [
+    "Bwd Packet Length Std",
+    "Bwd Init Win Bytes",
+    "Bwd Packet Length Mean",
+    "FWD Init Win Bytes",
+    "Fwd Seg Size Min",
+    "Total TCP Flow Time",
+    "Packet Length Std",
+    "Packet Length Max",
+    "Fwd RST Flags",
+    "Bwd PSH Flags"
+  ]
+}

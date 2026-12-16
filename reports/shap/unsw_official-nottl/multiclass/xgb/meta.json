@@ -1,0 +1,35 @@
+{
+  "split": "unsw_official-nottl",
+  "task": "multiclass",
+  "model": "xgb",
+  "units": "log-odds",
+  "base_values": {
+    "Normal": -0.01063,
+    "Analysis": -0.323287,
+    "Backdoor": 0.146104,
+    "DoS": 0.13103,
+    "Exploits": 0.023851,
+    "Fuzzers": -0.011134,
+    "Generic": -0.18262,
+    "Reconnaissance": -0.063849,
+    "Shellcode": -0.082925,
+    "Worms": 0.026609
+  },
+  "n_test": 99609,
+  "n_explained": 1071,
+  "min_per_class": 20,
+  "shap_seconds": 1.4,
+  "total_seconds": 14.0,
+  "top10": [
+    "sbytes",
+    "dbytes",
+    "smean",
+    "ct_srv_dst",
+    "dmean",
+    "service",
+    "ct_srv_src",
+    "ct_dst_src_ltm",
+    "dload",
+    "sload"
+  ]
+}

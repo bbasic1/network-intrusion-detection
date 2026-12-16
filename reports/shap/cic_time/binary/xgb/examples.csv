@@ -1,0 +1,5 @@
+kind,test_row,output,true,predicted,p_predicted,top_features
+true_positive,550100,,Attack,Attack,0.9998199343681335,Bwd Packet Length Std (+5.402); Packet Length Std (+0.872); Total TCP Flow Time (+0.663)
+true_negative,458861,,Benign,Benign,0.9999903440475464,Bwd Packet Length Std (-3.212); Bwd Init Win Bytes (-1.262); Bwd Packet Length Mean (-1.128)
+false_positive,74302,,Benign,Attack,0.9992631077766418,Bwd Packet Length Std (+6.193); Bwd Init Win Bytes (+1.225); Packet Length Std (+0.898)
+false_negative,188408,,Attack,Benign,0.9999882578849792,Bwd Packet Length Std (-3.160); Bwd Init Win Bytes (-1.266); Bwd Packet Length Mean (-1.251)

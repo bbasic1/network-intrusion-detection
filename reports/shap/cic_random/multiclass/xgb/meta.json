@@ -1,0 +1,39 @@
+{
+  "split": "cic_random",
+  "task": "multiclass",
+  "model": "xgb",
+  "units": "log-odds",
+  "base_values": {
+    "BENIGN": 0.078121,
+    "Attempted": -0.025856,
+    "Botnet": -0.063164,
+    "DDoS": -0.100565,
+    "DoS GoldenEye": -0.071729,
+    "DoS Hulk": -0.078119,
+    "DoS Slowhttptest": -0.035109,
+    "DoS Slowloris": -0.030962,
+    "FTP-Patator": -0.127922,
+    "Infiltration - Portscan": 0.069544,
+    "Other": 0.315333,
+    "Portscan": -0.002915,
+    "SSH-Patator": -0.07018,
+    "WebAttack": 0.030807
+  },
+  "n_test": 257280,
+  "n_explained": 1192,
+  "min_per_class": 20,
+  "shap_seconds": 0.3,
+  "total_seconds": 19.1,
+  "top10": [
+    "Total Length of Fwd Packet",
+    "Fwd Packet Length Max",
+    "Bwd Packet Length Max",
+    "Total TCP Flow Time",
+    "Bwd IAT Mean",
+    "Down/Up Ratio",
+    "Bwd Init Win Bytes",
+    "Fwd Packet Length Std",
+    "FIN Flag Count",
+    "Bwd PSH Flags"
+  ]
+}

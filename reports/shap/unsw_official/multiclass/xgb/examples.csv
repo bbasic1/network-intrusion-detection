@@ -1,0 +1,12 @@
+kind,test_row,output,true,predicted,p_predicted,top_features
+correct_Normal,14880,0,Normal,Normal,0.9907162189483643,sttl (+3.148); ct_state_ttl (+1.686); ct_dst_src_ltm (-0.309)
+correct_Analysis,86446,1,Analysis,Analysis,0.8868630528450012,ct_dst_sport_ltm (+1.044); ct_srv_dst (+0.902); smean (+0.616)
+correct_Backdoor,48664,2,Backdoor,Backdoor,0.9793599843978882,smean (+1.320); djit (+0.647); sload (+0.637)
+correct_DoS,62954,3,DoS,DoS,0.9202646613121033,dbytes (+0.706); dur (+0.369); dmean (+0.248)
+correct_Exploits,95637,4,Exploits,Exploits,0.9837473034858704,sttl (+0.699); service (+0.693); dbytes (+0.535)
+correct_Fuzzers,61916,5,Fuzzers,Fuzzers,0.9683540463447571,ct_srv_dst (+0.629); sloss (+0.480); dmean (+0.363)
+correct_Generic,89209,6,Generic,Generic,0.9909970760345459,sbytes (+2.986); service (+0.548); ct_dst_sport_ltm (+0.548)
+correct_Reconnaissance,73184,7,Reconnaissance,Reconnaissance,0.9883278012275696,sjit (+1.210); smean (+1.193); sbytes (+0.961)
+correct_Shellcode,57899,8,Shellcode,Shellcode,0.9459676146507263,service (+0.634); sbytes (+0.537); smean (+0.314)
+correct_Worms,78939,9,Worms,Worms,0.9818676710128784,sbytes (+2.211); dmean (+0.543); service (+0.376)
+confused_Fuzzers_as_Normal,48198,0,Fuzzers,Normal,0.960419237613678,ct_dst_src_ltm (+1.772); sloss (+0.790); response_body_len (+0.690)

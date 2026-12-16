@@ -1,0 +1,35 @@
+{
+  "split": "unsw_official",
+  "task": "multiclass",
+  "model": "rf",
+  "units": "probability",
+  "base_values": {
+    "Normal": 0.099935,
+    "Analysis": 0.09984,
+    "Backdoor": 0.100142,
+    "DoS": 0.099963,
+    "Exploits": 0.100125,
+    "Fuzzers": 0.100063,
+    "Generic": 0.100115,
+    "Reconnaissance": 0.100066,
+    "Shellcode": 0.099852,
+    "Worms": 0.099898
+  },
+  "n_test": 99609,
+  "n_explained": 1071,
+  "min_per_class": 20,
+  "shap_seconds": 220.1,
+  "total_seconds": 234.6,
+  "top10": [
+    "sttl",
+    "ct_state_ttl",
+    "sbytes",
+    "ct_srv_dst",
+    "service",
+    "ct_dst_src_ltm",
+    "dbytes",
+    "smean",
+    "dmean",
+    "ct_srv_src"
+  ]
+}

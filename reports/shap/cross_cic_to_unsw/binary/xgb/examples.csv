@@ -1,0 +1,5 @@
+kind,test_row,output,true,predicted,p_predicted,top_features
+true_positive,29653,,Attack,Attack,0.9981873631477356,fwd_pkts (+1.420); packets_per_s (+1.401); fwd_pkt_len_mean (+1.260)
+true_negative,54604,,Benign,Benign,0.9999843239784241,bwd_pkt_len_mean (-4.558); bwd_bytes (-2.430); bwd_pkts (-0.773)
+false_positive,66856,,Benign,Attack,0.9872440695762634,bwd_pkts (+1.749); bwd_bytes (+1.450); packets_per_s (+1.223)
+false_negative,128710,,Attack,Benign,0.9999955296516418,bwd_pkt_len_mean (-4.632); bwd_bytes (-2.505); fwd_pkt_len_mean (-1.195)

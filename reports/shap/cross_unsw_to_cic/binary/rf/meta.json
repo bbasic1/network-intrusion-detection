@@ -1,0 +1,26 @@
+{
+  "split": "cross_unsw_to_cic",
+  "task": "binary",
+  "model": "rf",
+  "units": "probability",
+  "base_values": {
+    "Attack": 0.499819
+  },
+  "n_test": 1715198,
+  "n_explained": 1004,
+  "min_per_class": 20,
+  "shap_seconds": 147.1,
+  "total_seconds": 162.3,
+  "top10": [
+    "packets_per_s",
+    "fwd_bytes",
+    "fwd_pkt_len_mean",
+    "bytes_per_s",
+    "duration_s",
+    "bwd_pkt_len_mean",
+    "fwd_bwd_byte_ratio",
+    "bwd_bytes",
+    "fwd_pkts",
+    "bwd_pkts"
+  ]
+}

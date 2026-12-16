@@ -1,0 +1,39 @@
+{
+  "split": "cic_random",
+  "task": "multiclass",
+  "model": "rf",
+  "units": "probability",
+  "base_values": {
+    "BENIGN": 0.071427,
+    "Attempted": 0.071386,
+    "Botnet": 0.07139,
+    "DDoS": 0.071381,
+    "DoS GoldenEye": 0.071382,
+    "DoS Hulk": 0.071422,
+    "DoS Slowhttptest": 0.071405,
+    "DoS Slowloris": 0.071312,
+    "FTP-Patator": 0.071486,
+    "Infiltration - Portscan": 0.071375,
+    "Other": 0.071489,
+    "Portscan": 0.07145,
+    "SSH-Patator": 0.071483,
+    "WebAttack": 0.071613
+  },
+  "n_test": 257280,
+  "n_explained": 1192,
+  "min_per_class": 20,
+  "shap_seconds": 11.0,
+  "total_seconds": 32.9,
+  "top10": [
+    "Bwd Packet Length Mean",
+    "Bwd Segment Size Avg",
+    "PSH Flag Count",
+    "Bwd Packet Length Std",
+    "Total TCP Flow Time",
+    "Fwd Packet Length Max",
+    "Fwd Packet Length Mean",
+    "Fwd Segment Size Avg",
+    "Total Length of Bwd Packet",
+    "Packet Length Mean"
+  ]
+}

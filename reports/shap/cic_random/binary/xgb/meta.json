@@ -1,0 +1,26 @@
+{
+  "split": "cic_random",
+  "task": "binary",
+  "model": "xgb",
+  "units": "log-odds",
+  "base_values": {
+    "Attack": 0.328725
+  },
+  "n_test": 257280,
+  "n_explained": 1004,
+  "min_per_class": 20,
+  "shap_seconds": 0.2,
+  "total_seconds": 13.8,
+  "top10": [
+    "Bwd Packet Length Std",
+    "Bwd Init Win Bytes",
+    "Bwd Packet Length Mean",
+    "Packet Length Std",
+    "Bwd Packet Length Min",
+    "Fwd Seg Size Min",
+    "Total Length of Fwd Packet",
+    "Fwd Packet Length Max",
+    "Active Min",
+    "Packet Length Max"
+  ]
+}
