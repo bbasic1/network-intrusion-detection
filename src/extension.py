@@ -56,6 +56,15 @@ from src.calibration import (  # noqa: E402
     multiclass_calibration_metrics,
     top_label,
 )
+from src.costs import (  # noqa: E402
+    CostMatrix,
+    bayes_threshold,
+    confusion_counts,
+    min_cost_threshold,
+    normalised_cost,
+    plot_cost_curves,
+    total_cost,
+)
 from src.models import MODEL_LABELS, MODEL_NAMES, SEED  # noqa: E402
 from src.splits import load_split  # noqa: E402
 from src.train import stratified_sample  # noqa: E402
@@ -73,6 +82,8 @@ RUNS = [
     ("unsw_official", "multiclass"),
     ("unsw_official-nottl", "multiclass"),
 ]
+DEFAULT_RATIOS = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000]
+POLICIES = ["f1", "default_0.5", "bayes_raw", "bayes_calibrated", "min_cost", "oracle"]
 
 
 # ---------------------------------------------------------------------------
@@ -172,6 +183,71 @@ def calibrate_multiclass(y_cal, P_cal, y_sel, P_sel, y_te, P_te):
 
 
 # ---------------------------------------------------------------------------
+# Cost-sensitive thresholds
+# ---------------------------------------------------------------------------
+
+
+def policy_thresholds(cm: CostMatrix, f1_thr: float, y_sel, p_sel_raw, y_te, p_te_raw) -> dict:
+    """Threshold of every policy, and which scores it applies to ("raw" or "calibrated")."""
+    t_bayes = bayes_threshold(cm)
+    return {
+        "f1": (f1_thr, "raw"),
+        "default_0.5": (0.5, "raw"),
+        "bayes_raw": (t_bayes, "raw"),
+        "bayes_calibrated": (t_bayes, "calibrated"),
+        "min_cost": (min_cost_threshold(y_sel, p_sel_raw, cm), "raw"),
+        # lower bound: the best any threshold on the raw score can do on this test set
+        "oracle": (min_cost_threshold(y_te, p_te_raw, cm), "raw"),
+    }
+
+
+def evaluate_costs(ratios, main_ratio, f1_thr, y_sel, p_sel_raw, y_te, p_te_raw, p_te_cal):
+    """Rows (ratio x policy) with cost per 1000 flows, normalised cost, recall and FPR."""
+    rows = []
+    for r in ratios:
+        cm = CostMatrix.from_ratio(r)
+        for policy, (t, which) in policy_thresholds(cm, f1_thr, y_sel, p_sel_raw, y_te, p_te_raw).items():
+            p = p_te_cal if which == "calibrated" else p_te_raw
+            y_pred = (p >= t).astype(int)
+            k = confusion_counts(y_te, y_pred)
+            rows.append({
+                "ratio": r,
+                "main": r == main_ratio,
+                "policy": policy,
+                "scores": which,
+                "threshold": t,
+                "cost_per_1000": 1000 * total_cost(y_te, y_pred, cm) / len(y_te),
+                "normalised_cost": normalised_cost(y_te, y_pred, cm),
+                "recall_attack": k["tp"] / max(k["tp"] + k["fn"], 1),
+                "false_positive_rate": k["fp"] / max(k["fp"] + k["tn"], 1),
+                "precision_attack": k["tp"] / max(k["tp"] + k["fp"], 1),
+                "fn": k["fn"],
+                "fp": k["fp"],
+            })
+    return rows
+
+
+def curves_for_plot(cost_rows: list[dict]) -> dict:
+    df = pd.DataFrame(cost_rows)
+    return {
+        pol: (g["ratio"].to_numpy(), g["normalised_cost"].to_numpy())
+        for pol, g in df.groupby("policy", sort=False)
+    }
+
+
+def save_calibration_bundle(split, task, model, calibrator, method, cost_rows) -> None:
+    """Calibrator + min-cost thresholds per ratio, next to the model (for the dashboard)."""
+    thresholds = {
+        int(r["ratio"]): float(r["threshold"]) for r in cost_rows if r["policy"] == "min_cost"
+    }
+    joblib.dump(
+        {"method": method, "calibrator": calibrator, "min_cost_thresholds": thresholds,
+         "bayes_threshold": {r: bayes_threshold(CostMatrix.from_ratio(r)) for r in thresholds}},
+        MODELS_DIR / f"{split}__{task}__{model}__calibration.joblib",
+    )
+
+
+# ---------------------------------------------------------------------------
 # One split / task
 # ---------------------------------------------------------------------------
 
@@ -195,6 +271,7 @@ def run(split: str, task: str, models: list[str], args) -> tuple[list[dict], lis
     out_dir = OUT_DIR / split / task
     out_dir.mkdir(parents=True, exist_ok=True)
     cal_rows, cost_rows = [], []
+    cost_panels = {}
     for m in models:
         b = bundles[m]
         t = time.perf_counter()
@@ -218,6 +295,19 @@ def run(split: str, task: str, models: list[str], args) -> tuple[list[dict], lis
             )
             ece = {r["method"]: r["ece"] for r in rows if r["eval_set"] == "test"}
             print(f" | test ECE raw {ece['raw']:.3f} -> {best} {ece[best]:.3f}", end="", flush=True)
+
+            f1_thr = b["threshold"] if b.get("threshold") is not None else 0.5
+            crows = evaluate_costs(
+                args.ratios, args.main_ratio, f1_thr,
+                y_va[sel], p_va[sel], y_te, p_te, scores[best][1],
+            )
+            cost_rows += [{**base, "calibration": best, **r} for r in crows]
+            cost_panels[MODEL_LABELS[m]] = curves_for_plot(crows)
+            save_calibration_bundle(split, task, m, fitted[best], best, crows)
+            main = {r["policy"]: r["normalised_cost"] for r in crows if r["main"]}
+            if main:
+                print(f" | cost @{args.main_ratio:g}: F1-thr {main['f1']:.3f}, "
+                      f"Bayes calibrated {main['bayes_calibrated']:.3f}", end="", flush=True)
         else:
             rows, scores, ts = calibrate_multiclass(
                 y_va[cal], P_va[cal], y_va[sel], P_va[sel], y_te, P_te
@@ -237,6 +327,14 @@ def run(split: str, task: str, models: list[str], args) -> tuple[list[dict], lis
             print(f" | T = {ts.T_:.2f}, top-label ECE {ece['raw']:.3f} -> {ece['temperature']:.3f}",
                   end="", flush=True)
         print(flush=True)
+
+    if cost_panels:
+        plot_cost_curves(
+            cost_panels,
+            f"Cost of missed attacks vs false alarms | {split} (test set)",
+            out_dir / "cost_curves.png",
+            main_ratio=args.main_ratio,
+        )
     return cal_rows, cost_rows
 
 
@@ -268,7 +366,13 @@ def parse_args(argv=None):
     p.add_argument("--max-rows", type=int, default=300_000,
                    help="cap validation and test rows per split (stratified sample; default 300000)")
     p.add_argument("--n-bins", type=int, default=15, help="probability bins for ECE / reliability plots")
+    p.add_argument("--ratios", type=float, nargs="+", default=DEFAULT_RATIOS,
+                   help="cost ratios (missed attack : false alarm) to evaluate")
+    p.add_argument("--main-ratio", type=float, default=10,
+                   help="cost ratio used in the summary tables (default 10)")
     args = p.parse_args(argv)
+    if args.main_ratio not in args.ratios:
+        args.ratios = sorted(set(args.ratios) | {args.main_ratio})
     return args
 
 
@@ -288,6 +392,7 @@ def main(argv=None):
         print("No matching saved models in models/. Run src/train.py (and src/shift_test.py) first.")
         return
     merge_csv(OUT_DIR / "calibration.csv", cal_rows)
+    merge_csv(OUT_DIR / "costs.csv", cost_rows)
     print(f"\nResults: {OUT_DIR}")
 
 
