@@ -30,6 +30,7 @@ import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 from sklearn.isotonic import IsotonicRegression
+from scipy.optimize import minimize_scalar
 
 EPS = 1e-6
 N_BINS = 15
@@ -209,3 +210,86 @@ def fit_binary_calibrator(name: str, p: np.ndarray, y: np.ndarray):
     if name not in BINARY_CALIBRATORS:
         raise ValueError(f"unknown calibrator '{name}', expected one of {list(BINARY_CALIBRATORS)}")
     return BINARY_CALIBRATORS[name]().fit(p, y)
+
+
+# ---------------------------------------------------------------------------
+# Multiclass: metrics on the predicted class, temperature scaling
+# ---------------------------------------------------------------------------
+
+
+def _normalise(P: np.ndarray) -> np.ndarray:
+    P = np.clip(np.asarray(P, dtype=np.float64), EPS, None)
+    return P / P.sum(axis=1, keepdims=True)
+
+
+def multiclass_brier(y: np.ndarray, P: np.ndarray) -> float:
+    """Sum over classes of the squared error, averaged over rows (0 = perfect, 2 = worst)."""
+    P = np.asarray(P, dtype=np.float64)
+    Y = np.zeros_like(P)
+    Y[np.arange(len(y)), y] = 1.0
+    return float(np.mean(np.sum((P - Y) ** 2, axis=1)))
+
+
+def multiclass_log_loss(y: np.ndarray, P: np.ndarray) -> float:
+    P = _normalise(P)
+    return float(-np.mean(np.log(P[np.arange(len(y)), y])))
+
+
+def top_label(y: np.ndarray, P: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(confidence of the predicted class, 1 if that prediction is correct)."""
+    P = np.asarray(P)
+    pred = P.argmax(axis=1)
+    return P.max(axis=1), (pred == np.asarray(y)).astype(np.float64)
+
+
+def classwise_ece(y: np.ndarray, P: np.ndarray, n_bins: int = N_BINS) -> float:
+    """Mean one-vs-rest ECE over the classes that occur in y."""
+    P = np.asarray(P)
+    vals = [
+        calibration_errors((np.asarray(y) == k).astype(float), P[:, k], n_bins)[0]
+        for k in np.unique(y)
+    ]
+    return float(np.mean(vals))
+
+
+def multiclass_calibration_metrics(y: np.ndarray, P: np.ndarray, n_bins: int = N_BINS) -> dict:
+    conf, correct = top_label(y, P)
+    ece, mce = calibration_errors(correct, conf, n_bins)
+    return {
+        "brier": multiclass_brier(y, P),
+        "log_loss": multiclass_log_loss(y, P),
+        "ece": ece,  # top-label ECE: confidence vs accuracy
+        "mce": mce,
+        "classwise_ece": classwise_ece(y, P, n_bins),
+        "mean_confidence": float(conf.mean()),
+        "accuracy": float(correct.mean()),
+    }
+
+
+class TemperatureScaling:
+    """softmax(log P / T) with one temperature T > 0 fitted by maximum likelihood.
+
+    T > 1 softens over-confident predictions, T < 1 sharpens under-confident ones.
+    The predicted class never changes, so accuracy and F1 stay the same.
+    """
+
+    name = "temperature"
+
+    def fit(self, P: np.ndarray, y: np.ndarray) -> "TemperatureScaling":
+        L = np.log(_normalise(P))
+        y = np.asarray(y)
+
+        def nll(log_t):
+            Z = L / np.exp(log_t)
+            Z = Z - Z.max(axis=1, keepdims=True)
+            return float(np.mean(np.log(np.exp(Z).sum(axis=1)) - Z[np.arange(len(y)), y]))
+
+        res = minimize_scalar(nll, bounds=(np.log(0.05), np.log(20.0)), method="bounded")
+        self.T_ = float(np.exp(res.x))
+        return self
+
+    def transform(self, P: np.ndarray) -> np.ndarray:
+        Z = np.log(_normalise(P)) / self.T_
+        Z = Z - Z.max(axis=1, keepdims=True)
+        E = np.exp(Z)
+        return E / E.sum(axis=1, keepdims=True)
