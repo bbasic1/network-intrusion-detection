@@ -134,7 +134,38 @@ network.
 
 ## Findings
 
-To be filled in after the run on the full models (`reports/extension/summary.md`).
+Numbers from `reports/extension/summary.md` (test sets, at most 300k rows per set, cost ratio 10
+unless stated otherwise).
+
+**1. Where training and test data come from the same distribution, the models are already
+calibrated.** On `cic_random` the tree models and the MLP have ECE of 0.001 or less, and their mean
+P(attack) (0.170-0.171) matches the attack rate (0.170). The balanced class weights did *not* distort
+them noticeably, so the prior correction has nothing to fix. Logistic Regression is the exception:
+it over-predicts attacks (mean P 0.187, ECE 0.017), and isotonic regression repairs it (ECE 0.001,
+Brier 0.0115 -> 0.0078, log loss 0.045 -> 0.030). The CIC-IDS2017 multiclass models are also
+calibrated (top-label ECE 0.002-0.008). Random Forest and XGBoost are slightly *under*-confident
+there (temperature 0.58 and 0.79); temperature scaling lowers their log loss (RF 0.014 -> 0.008,
+XGBoost 0.009 -> 0.007).
+
+**2. Under a temporal or prior shift, calibration fitted on validation rows does not help.**
+- `cic_time` (train/validate on Monday-Wednesday, test on Thursday-Friday): Random Forest and MLP
+  *under*-predict attacks on the new days (mean P 0.120 and 0.125 vs. an attack rate of 0.176,
+  ECE 0.056 and 0.051), because Thursday and Friday contain attack types the models have not seen.
+  No calibrator fitted on Monday-Wednesday fixes that; Platt and the prior correction even make RF
+  worse (ECE 0.059 and 0.117).
+- `unsw_official`: every model predicts a mean P(attack) of about 0.49-0.50 while the test attack
+  rate is 0.36, ECE 0.13-0.14 before *and* after calibration. The official UNSW-NB15 training file
+  has a higher attack rate than the testing file (all UNSW rows together have 0.444, the test file
+  0.360), so the validation rows carved out of the training file have a different prior than the
+  test set. Calibration learned on one prior cannot be right on another. The same holds without the
+  TTL features (`unsw_official-nottl`).
+- UNSW-NB15 multiclass models are over-confident (mean confidence 0.77-0.85 vs. accuracy 0.60-0.68).
+  Temperature scaling helps the models that the validation rows can correct (MLP: T = 1.53, ECE
+  0.221 -> 0.151; Logistic Regression: T = 1.34, ECE 0.172 -> 0.113) but leaves Random Forest
+  unchanged (T = 1.00, ECE 0.134).
+
+Averaged over all binary runs, ECE goes only from 0.078 to 0.075: the in-distribution runs had
+little to fix, and the shifted ones cannot be fixed from validation data.
 
 ## References
 
