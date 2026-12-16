@@ -40,7 +40,10 @@ Outputs per model, in reports/shap/<split>/<task>/<model>/:
 
 from __future__ import annotations
 
+import argparse
+import os
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -56,9 +59,9 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.evaluate import TEXT  # noqa: E402
+from src.evaluate import GRID, TEXT, TEXT_2, save_json  # noqa: E402
 from src.models import MODEL_LABELS  # noqa: E402
-from src.splits import load_split  # noqa: E402
+from src.splits import TTL_FEATURES, load_split  # noqa: E402
 
 MODELS_DIR = ROOT / "models"
 SHAP_DIR = ROOT / "reports" / "shap"
@@ -313,3 +316,314 @@ class ModelExplainer:
         if all(c in X_raw.columns for c in self.feature_names):
             return X_raw[self.feature_names].to_numpy(dtype=object)
         return self.transform(X_raw).astype(object)
+
+
+# ---------------------------------------------------------------------------
+# Global explanations for one model
+# ---------------------------------------------------------------------------
+
+
+def _style(ax):
+    ax.grid(axis="x", color=GRID, lw=0.8)
+    ax.set_axisbelow(True)
+    for s in ("top", "right"):
+        ax.spines[s].set_visible(False)
+
+
+def importance_table(res: ShapResult) -> pd.DataFrame:
+    """mean |SHAP| per feature (and per class for multiclass), sorted, with share of total."""
+    mean_abs = np.abs(res.values).mean(axis=0)  # (f, K)
+    df = pd.DataFrame({"feature": res.feature_names})
+    if mean_abs.shape[1] > 1:
+        for k, name in enumerate(res.output_names):
+            df[f"class:{name}"] = mean_abs[:, k]
+    df.insert(1, "mean_abs_shap", mean_abs.sum(axis=1))
+    df.insert(2, "share", df["mean_abs_shap"] / df["mean_abs_shap"].sum())
+    df = df.sort_values("mean_abs_shap", ascending=False).reset_index(drop=True)
+    df.insert(0, "rank", np.arange(1, len(df) + 1))
+    return df
+
+
+def plot_bar(imp: pd.DataFrame, title: str, units: str, out_path: Path, top: int = 20) -> None:
+    sub = imp.head(top).iloc[::-1]
+    fig, ax = plt.subplots(figsize=(7, 0.3 * len(sub) + 1.2))
+    colors = [TTL_COLOR if f in TTL_FEATURES else "#257de0" for f in sub["feature"]]
+    ax.barh(sub["feature"], sub["mean_abs_shap"], color=colors)
+    ax.tick_params(axis="y", labelsize=8, colors=TEXT)
+    ax.set_xlabel(f"mean |SHAP| ({units})", color=TEXT_2)
+    ax.set_title(title, fontsize=10, color=TEXT, loc="left")
+    _style(ax)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+
+
+def plot_beeswarm(res: ShapResult, title: str, out_path: Path, max_display: int = 20) -> None:
+    import shap
+
+    exp = shap.Explanation(
+        values=res.values[:, :, 0],
+        base_values=np.full(len(res.values), res.base[0]),
+        data=res.data,
+        feature_names=res.feature_names,
+    )
+    plt.figure()
+    shap.plots.beeswarm(exp, max_display=max_display, show=False)
+    fig = plt.gcf()
+    fig.set_size_inches(8, 0.32 * max_display + 1.8)
+    fig.suptitle(title, x=0.01, ha="left", fontsize=10, color=TEXT)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+
+
+def plot_class_heatmap(imp: pd.DataFrame, class_names: list[str], title: str, units: str, out_path: Path, top: int = 20) -> None:
+    sub = imp.head(top)
+    mat = sub[[f"class:{c}" for c in class_names]].to_numpy()
+    fig, ax = plt.subplots(figsize=(0.45 * len(class_names) + 4, 0.3 * len(sub) + 2))
+    im = ax.imshow(mat, cmap="Blues", aspect="auto")
+    ax.set_xticks(range(len(class_names)), class_names, rotation=45, ha="right", fontsize=7, color=TEXT)
+    ax.set_yticks(range(len(sub)), sub["feature"], fontsize=7, color=TEXT)
+    ax.set_title(title, fontsize=10, color=TEXT, loc="left")
+    for s in ax.spines.values():
+        s.set_visible(False)
+    cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+    cbar.set_label(f"mean |SHAP| ({units})", color=TEXT_2, fontsize=8)
+    cbar.outline.set_visible(False)
+    fig.tight_layout()
+    fig.savefig(out_path, dpi=150)
+    plt.close(fig)
+
+
+def pick_examples(ex: ModelExplainer, y_true: np.ndarray, proba: np.ndarray, y_pred: np.ndarray) -> list[dict]:
+    """Test rows worth showing: confident hits and the worst mistakes."""
+    picks = []
+
+    def add(kind, mask, score, output=None, largest=True):
+        idx = np.flatnonzero(mask)
+        if len(idx):
+            i = idx[np.argmax(score[idx])] if largest else idx[np.argmin(score[idx])]
+            picks.append({"kind": kind, "test_row": int(i), "output": output})
+
+    if ex.binary:
+        p = proba[:, 1]
+        add("true_positive", (y_true == 1) & (y_pred == 1), p)
+        add("true_negative", (y_true == 0) & (y_pred == 0), p, largest=False)
+        add("false_positive", (y_true == 0) & (y_pred == 1), p)
+        add("false_negative", (y_true == 1) & (y_pred == 0), p, largest=False)
+    else:
+        for k, name in enumerate(ex.class_names):
+            add(f"correct_{name}", (y_true == k) & (y_pred == k), proba[:, k], output=k)
+        wrong = (y_true >= 0) & (y_true != y_pred)
+        if wrong.any():
+            pairs = pd.Series(list(zip(y_true[wrong], y_pred[wrong]))).value_counts()
+            t, pr = pairs.index[0]
+            add(f"confused_{ex.class_names[t]}_as_{ex.class_names[pr]}",
+                (y_true == t) & (y_pred == pr), proba[:, pr], output=int(pr))
+    return picks
+
+
+def _safe(name: str) -> str:
+    return "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in name)
+
+
+def sample_rows(y: np.ndarray, n: int, min_per_class: int, seed: int = 42) -> np.ndarray:
+    """Stratified sample of row positions: about n rows, at least min_per_class per class."""
+    rng = np.random.default_rng(seed)
+    frac = min(1.0, n / max(len(y), 1))
+    keep = []
+    for k in np.unique(y):
+        pos = np.flatnonzero(y == k)
+        m = min(len(pos), max(int(round(frac * len(pos))), min_per_class))
+        keep.append(rng.choice(pos, size=m, replace=False))
+    return np.sort(np.concatenate(keep))
+
+
+def explain_model(
+    split: str, task: str, model: str, n_samples: int, min_per_class: int,
+    n_jobs: int = 1, save_sample: bool = True,
+) -> pd.DataFrame:
+    t0 = time.perf_counter()
+    ex = ModelExplainer.from_name(split, task, model, n_jobs=n_jobs)
+    X_test, y_test = load_test_set(ex.bundle)
+    out = SHAP_DIR / split / task / model
+    (out / "examples").mkdir(parents=True, exist_ok=True)
+    name = f"{MODEL_LABELS[model]} | {split} | {task}"
+    print(f"\n=== SHAP {name}: {len(X_test):,} test rows ===", flush=True)
+
+    # predictions on the whole test set, to find interesting examples
+    proba = ex.predict_proba(X_test)
+    y_pred = ex.predict(X_test)
+    examples = pick_examples(ex, y_test, proba, y_pred)
+
+    idx = sample_rows(y_test, n_samples, min_per_class)
+    idx = np.union1d(idx, [e["test_row"] for e in examples]).astype(np.int64)
+    X_s = X_test.iloc[idx].reset_index(drop=True)
+
+    t = time.perf_counter()
+    res = ex.shap_values(X_s)
+    shap_s = time.perf_counter() - t
+    print(f"SHAP for {len(idx):,} rows in {shap_s:.1f}s", flush=True)
+
+    imp = importance_table(res)
+    imp.to_csv(out / "importance.csv", index=False)
+    plot_bar(imp, f"{name}: global importance", ex.units, out / "bar.png")
+    if ex.binary:
+        plot_beeswarm(res, f"{name}: SHAP for 'Attack' ({ex.units})", out / "beeswarm.png")
+    else:
+        plot_class_heatmap(imp, ex.class_names, f"{name}: importance per class", ex.units,
+                           out / "importance_by_class.png")
+
+    # local explanations for the picked examples
+    pos_in_sample = {int(r): i for i, r in enumerate(idx)}
+    ex_rows = []
+    for e in examples:
+        i = pos_in_sample[e["test_row"]]
+        row = X_s.iloc[[i]]
+        j = 0 if ex.binary else e["output"]
+        true_name = ex.class_names[y_test[e["test_row"]]] if y_test[e["test_row"]] >= 0 else "?"
+        pred_name = ex.class_names[y_pred[e["test_row"]]]
+        fig = ex.waterfall(
+            row, output=j,
+            title=f"{name} | {e['kind']}: true {true_name}, predicted {pred_name} "
+                  f"(explaining '{ex.output_names[j]}', SHAP in {ex.units})",
+        )
+        fig.savefig(out / "examples" / f"{_safe(e['kind'])}.png", dpi=150)
+        plt.close(fig)
+        top = np.argsort(-np.abs(res.values[i, :, j]))[:3]
+        ex_rows.append({
+            **e, "true": true_name, "predicted": pred_name,
+            "p_predicted": float(proba[e["test_row"], y_pred[e["test_row"]]]),
+            "top_features": "; ".join(f"{res.feature_names[f]} ({res.values[i, f, j]:+.3f})" for f in top),
+        })
+    pd.DataFrame(ex_rows).to_csv(out / "examples.csv", index=False)
+
+    if save_sample:
+        np.savez_compressed(
+            out / "shap_sample.npz", values=res.values, base=res.base, data=res.data,
+            feature_names=np.array(res.feature_names), output_names=np.array(res.output_names),
+            test_row=idx, y_true=y_test[idx], y_pred=y_pred[idx], proba=proba[idx].astype(np.float32),
+        )
+        X_s.assign(_test_row=idx).to_parquet(out / "shap_sample.parquet", index=False)
+
+    save_json({
+        "split": split, "task": task, "model": model,
+        "units": ex.units, "base_values": dict(zip(res.output_names, res.base.round(6).tolist())),
+        "n_test": len(X_test), "n_explained": int(len(idx)), "min_per_class": min_per_class,
+        "shap_seconds": round(shap_s, 1), "total_seconds": round(time.perf_counter() - t0, 1),
+        "top10": imp["feature"].head(10).tolist(),
+    }, out / "meta.json")
+    print(f"top 5: {', '.join(imp['feature'].head(5))}", flush=True)
+    return imp
+
+
+# ---------------------------------------------------------------------------
+# Summary
+# ---------------------------------------------------------------------------
+
+
+def _f1(split: str, task: str, model: str) -> str:
+    if not RESULTS_SUMMARY.exists():
+        return ""
+    df = pd.read_csv(RESULTS_SUMMARY)
+    row = df[(df["split"] == split) & (df["task"] == task) & (df["model"] == model)]
+    return f"{row['f1_macro'].iloc[0]:.4f}" if len(row) else ""
+
+
+def build_summary(top: int = 10) -> None:
+    runs = sorted(
+        {tuple(p.relative_to(SHAP_DIR).parts[:3]) for p in SHAP_DIR.glob("*/*/*/importance.csv")}
+    )
+    if not runs:
+        print("No SHAP results yet.")
+        return
+
+    lines = [
+        "# SHAP explanations",
+        "",
+        "Generated by `src/explain.py`. Exact TreeSHAP on a stratified sample of each test set "
+        "(plus the example rows). Importance = mean |SHAP| over the sample; *share* = that "
+        "feature's part of the total. Random Forest SHAP values are in probability units, "
+        "XGBoost in log-odds, so compare **shares and ranks** between the two, not raw values.",
+        "",
+    ]
+
+    by_split_task: dict[tuple[str, str], list[str]] = {}
+    for split, task, model in runs:
+        by_split_task.setdefault((split, task), []).append(model)
+
+    for (split, task), models in by_split_task.items():
+        lines += [f"## {split} | {task}", ""]
+        tables = {}
+        for m in models:
+            imp = _read_importance(split, task, m).head(top)
+            tables[m] = [f"{r.feature} ({r.share:.0%})" for r in imp.itertuples()]
+        header = "| rank | " + " | ".join(f"{MODEL_LABELS[m]} (F1-macro {_f1(split, task, m)})" for m in models) + " |"
+        lines += [header, "|---|" + "---|" * len(models)]
+        for i in range(top):
+            cells = [tables[m][i] if i < len(tables[m]) else "" for m in models]
+            lines.append(f"| {i + 1} | " + " | ".join(cells) + " |")
+        lines.append("")
+        for m in models:
+            img = "beeswarm.png" if task == "binary" else "importance_by_class.png"
+            lines.append(f"![{m} {split} {task}]({split}/{task}/{m}/{img})")
+            exf = SHAP_DIR / split / task / m / "examples.csv"
+            if exf.exists():
+                exs = pd.read_csv(exf)
+                lines += ["", f"{MODEL_LABELS[m]} examples (waterfalls in `{split}/{task}/{m}/examples/`):", ""]
+                for r in exs.itertuples():
+                    lines.append(f"- **{r.kind}** (true {r.true}, predicted {r.predicted}, p={r.p_predicted:.3f}): {r.top_features}")
+            lines.append("")
+
+    (SHAP_DIR / "summary.md").write_text("\n".join(lines), encoding="utf-8")
+    print(f"\nSummary: {SHAP_DIR / 'summary.md'}")
+
+
+# ---------------------------------------------------------------------------
+# CLI
+# ---------------------------------------------------------------------------
+
+
+def default_n_jobs() -> int:
+    return max(1, min(4, (os.cpu_count() or 2) - 1))
+
+
+def parse_args(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--splits", nargs="+", help="only these splits (e.g. unsw_official unsw_official-nottl)")
+    p.add_argument("--tasks", nargs="+", choices=["binary", "multiclass"])
+    p.add_argument("--models", nargs="+", choices=TREE_MODELS, default=TREE_MODELS)
+    p.add_argument("--n-samples", type=int, default=1000,
+                   help="test rows to explain per model (default 1000; RF is the slow one)")
+    p.add_argument("--min-per-class", type=int, default=20,
+                   help="at least this many sampled rows per true class")
+    p.add_argument("--n-jobs", type=int, default=default_n_jobs(),
+                   help="parallel processes for Random Forest SHAP (default: up to 4; each holds a copy of the model)")
+    p.add_argument("--no-sample-files", action="store_true",
+                   help="do not write shap_sample.npz/.parquet (used by the dashboard)")
+    p.add_argument("--summary-only", action="store_true",
+                   help="only rebuild summary.md and the TTL comparison from saved CSVs")
+    return p.parse_args(argv)
+
+
+def main(argv=None):
+    args = parse_args(argv)
+    if not args.summary_only:
+        runs = [
+            r for r in available_models()
+            if (not args.splits or r[0] in args.splits)
+            and (not args.tasks or r[1] in args.tasks)
+            and r[2] in args.models
+        ]
+        if not runs:
+            print("No matching RF/XGBoost models in models/. Run src/train.py first.")
+            return
+        print(f"Explaining {len(runs)} models: " + ", ".join("__".join(r) for r in runs))
+        for split, task, model in runs:
+            explain_model(split, task, model, args.n_samples, args.min_per_class,
+                          n_jobs=args.n_jobs, save_sample=not args.no_sample_files)
+    build_summary()
+
+
+if __name__ == "__main__":
+    main()
