@@ -59,7 +59,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src.evaluate import GRID, TEXT, TEXT_2, save_json  # noqa: E402
+from src.evaluate import GRID, MODEL_COLORS, TEXT, TEXT_2, save_json  # noqa: E402
 from src.models import MODEL_LABELS  # noqa: E402
 from src.splits import TTL_FEATURES, load_split  # noqa: E402
 
@@ -518,6 +518,58 @@ def explain_model(
 
 
 # ---------------------------------------------------------------------------
+# TTL ablation: what does the model use instead of TTL?
+# ---------------------------------------------------------------------------
+
+
+
+def ttl_comparison(task: str, model: str, top: int = 15) -> dict | None:
+    """Compare SHAP importance of unsw_official with and without the TTL features."""
+    a = _read_importance("unsw_official", task, model)
+    b = _read_importance("unsw_official-nottl", task, model)
+    if a is None or b is None:
+        return None
+
+    out = SHAP_DIR / "ttl_comparison"
+    out.mkdir(parents=True, exist_ok=True)
+    m = a[["feature", "rank", "share"]].merge(
+        b[["feature", "rank", "share"]], on="feature", how="outer", suffixes=("_ttl", "_nottl")
+    )
+    m["rank_gain"] = m["rank_ttl"] - m["rank_nottl"]  # positive = more important without TTL
+    m = m.sort_values("rank_nottl", na_position="last").reset_index(drop=True)
+    m.to_csv(out / f"{task}_{model}.csv", index=False)
+
+    ttl_share = float(a.loc[a["feature"].isin(TTL_FEATURES), "share"].sum())
+    ttl_ranks = a.loc[a["feature"].isin(TTL_FEATURES), ["feature", "rank"]]
+    risers = m[(m["rank_nottl"] <= top) & m["rank_ttl"].notna()].nlargest(5, "rank_gain")
+
+    fig, axes = plt.subplots(1, 2, figsize=(11, 0.32 * top + 1.6))
+    for ax, df, label in [(axes[0], a, "with TTL"), (axes[1], b, "without TTL")]:
+        sub = df.head(top).iloc[::-1]
+        colors = [TTL_COLOR if f in TTL_FEATURES else MODEL_COLORS[model] for f in sub["feature"]]
+        ax.barh(sub["feature"], 100 * sub["share"], color=colors)
+        ax.tick_params(axis="y", labelsize=8, colors=TEXT)
+        ax.set_xlabel("share of total mean |SHAP| (%)", color=TEXT_2)
+        ax.set_title(label, fontsize=10, color=TEXT, loc="left")
+        _style(ax)
+    fig.suptitle(
+        f"{MODEL_LABELS[model]} | UNSW-NB15 | {task}: TTL features (red) carry {ttl_share:.0%} of the importance",
+        x=0.01, ha="left", fontsize=11, color=TEXT,
+    )
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
+    fig.savefig(out / f"{task}_{model}.png", dpi=150)
+    plt.close(fig)
+
+    return {
+        "task": task, "model": model, "ttl_share": ttl_share,
+        "ttl_ranks": ", ".join(f"{r.feature} #{int(r.rank)}" for r in ttl_ranks.itertuples()),
+        "top5_nottl": ", ".join(b["feature"].head(5)),
+        "risers": ", ".join(f"{r.feature} (#{int(r.rank_ttl)} -> #{int(r.rank_nottl)})" for r in risers.itertuples()),
+        "png": f"ttl_comparison/{task}_{model}.png",
+    }
+
+
+# ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------
 
@@ -574,6 +626,27 @@ def build_summary(top: int = 10) -> None:
                 for r in exs.itertuples():
                     lines.append(f"- **{r.kind}** (true {r.true}, predicted {r.predicted}, p={r.p_predicted:.3f}): {r.top_features}")
             lines.append("")
+
+    comps = [c for t in ["binary", "multiclass"] for m in TREE_MODELS if (c := ttl_comparison(t, m))]
+    if comps:
+        lines += [
+            "## UNSW-NB15 with vs. without TTL features",
+            "",
+            "Does removing `sttl`/`dttl`/`ct_state_ttl` make the model rely on behaviour, "
+            "or does it find another shortcut? *Risers* are features that move up most in the ranking without TTL.",
+            "",
+            "| task | model | F1-macro with TTL | F1-macro without | TTL share of importance | TTL ranks | top 5 without TTL | biggest risers |",
+            "|---|---|---|---|---|---|---|---|",
+        ]
+        for c in comps:
+            lines.append(
+                f"| {c['task']} | {MODEL_LABELS[c['model']]} | {_f1('unsw_official', c['task'], c['model'])} "
+                f"| {_f1('unsw_official-nottl', c['task'], c['model'])} | {c['ttl_share']:.0%} | {c['ttl_ranks']} "
+                f"| {c['top5_nottl']} | {c['risers']} |"
+            )
+        lines.append("")
+        lines += [f"![TTL {c['task']} {c['model']}]({c['png']})" for c in comps]
+        lines.append("")
 
     (SHAP_DIR / "summary.md").write_text("\n".join(lines), encoding="utf-8")
     print(f"\nSummary: {SHAP_DIR / 'summary.md'}")
