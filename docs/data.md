@@ -43,6 +43,8 @@
 * **Class Counts:**
   * **Binary (`y_binary`) — Raw:** `0` (Benign): 1,582,566 | `1` (Attack): 517,410
   * **Multiclass (`y_multi` after merging tiny/web classes):** Consolidated 27 raw labels into 14 modeling classes (merging `Web Attack - Brute Force`, `XSS`, and `SQL Injection` into `WebAttack`; `Heartbleed` and `Infiltration` into `Other`; and every `... - Attempted` label into one `Attempted` class). See `docs/assumptions.md` for the full list.
+  * **Binary (`y_binary`) — Cleaned:** `0` (Benign): 1,423,814 | `1` (Attack): 291,384
+  * **Multiclass (`y_multi`) — Cleaned:** `BENIGN`: 1,423,814 | `DoS Hulk`: 158,468 | `DDoS`: 95,144 | `Attempted`: 9,091 | `DoS GoldenEye`: 7,567 | `Infiltration - Portscan`: 6,123 | `FTP-Patator`: 3,972 | `DoS Slowloris`: 3,859 | `SSH-Patator`: 2,961 | `DoS Slowhttptest`: 1,740 | `Portscan`: 1,572 | `Botnet`: 736 | `WebAttack`: 104 | `Other`: 47
 * **Known Label & Data Problems:**
   * Leading whitespace on raw column names.
   * 5 `BENIGN` rows with `Flow Duration == 0` causing `inf` values in `Flow Bytes/s` and `Flow Packets/s`.
@@ -59,10 +61,19 @@
 * **How & When Generated:** Generated in 2015 using the IXIA PerfectStorm traffic generator to blend modern normal network traffic with 9 synthetic attack families (`Fuzzers`, `Analysis`, `Backdoor`, `DoS`, `Exploits`, `Generic`, `Reconnaissance`, `Shellcode`, `Worms`), with 49 flow features extracted via Argus and Bro-IDS.
 * **Size Before & After Cleaning:**
   * **Raw (Combined Train + Test):** 257,673 rows × 45 columns (175,341 official train + 82,332 official test; 92.23 MB in memory)
-  * **Cleaned (`data/processed/unsw_nb15_clean.parquet`):** 154,751 rows × 46 columns (after stripping whitespace, normalizing `Backdoors` → `Backdoor`, dropping `id` and raw target columns, deduplicating 102,452 exact duplicates within official splits, and dropping 470 rows with conflicting binary labels). Note: the pipeline now also drops official test rows that duplicate official train rows, so re-run `preprocess_unsw_nb15.py` for the current cleaned row count.
+  * **Cleaned (`data/processed/unsw_nb15_clean.parquet`):** 153,549 rows × 46 columns (after stripping whitespace, normalizing `Backdoors` → `Backdoor`, dropping `id` and raw target columns, deduplicating 102,452 exact duplicates within official splits, dropping 470 rows with conflicting binary labels, and dropping 1,202 official test rows that duplicate official train rows)
 * **Class Counts (Raw):**
   * **Binary (`y_binary`):** `0` (Normal): 93,000 | `1` (Attack): 164,673
   * **Multiclass (`y_multi`):** `Normal`: 93,000 | `Generic`: 58,871 | `Exploits`: 44,525 | `Fuzzers`: 24,246 | `DoS`: 16,353 | `Reconnaissance`: 13,987 | `Analysis`: 2,677 | `Backdoor`: 2,329 | `Shellcode`: 1,511 | `Worms`: 174
+* **Class Counts (Cleaned):**
+  * **Binary (`y_binary`):** `0` (Normal): 85,565 | `1` (Attack): 67,984
+  * **Multiclass (`y_multi`):** `Normal`: 85,565 | `Exploits`: 25,825 | `Fuzzers`: 19,018 | `Reconnaissance`: 8,664 | `Generic`: 7,326 | `DoS`: 4,304 | `Shellcode`: 1,449 | `Analysis`: 810 | `Backdoor`: 425 | `Worms`: 163
+  * **Official train (`official_split = train`, 53,940 rows):**
+    * **Binary:** `0` (Normal): 34,200 | `1` (Attack): 19,740
+    * **Multiclass:** `Normal`: 34,200 | `Exploits`: 7,126 | `Fuzzers`: 4,388 | `Generic`: 3,640 | `Reconnaissance`: 2,469 | `DoS`: 1,315 | `Shellcode`: 377 | `Analysis`: 312 | `Backdoor`: 70 | `Worms`: 43
+  * **Official test (`official_split = test`, 99,609 rows):**
+    * **Binary:** `0` (Normal): 51,365 | `1` (Attack): 48,244
+    * **Multiclass:** `Normal`: 51,365 | `Exploits`: 18,699 | `Fuzzers`: 14,630 | `Reconnaissance`: 6,195 | `Generic`: 3,686 | `DoS`: 2,989 | `Shellcode`: 1,072 | `Analysis`: 498 | `Backdoor`: 355 | `Worms`: 120
 * **Known Label & Data Problems:**
   * `service` contains `"-"` in 141,321 raw rows (54.85%), denoting flows without an identified application-layer protocol (preserved as a valid categorical level).
   * `Backdoor` vs. `Backdoors` naming inconsistency across raw files.
