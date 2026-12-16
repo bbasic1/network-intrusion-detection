@@ -58,12 +58,12 @@ validation data. Numbers are from `reports/shift/summary.md`.
 
 **1. Near-perfect in-domain results do not transfer.** On the 10 common features the models are almost as
 good as with the full feature sets (CIC-IDS2017 held-out F1-macro 0.94-0.997, UNSW-NB15 0.72-0.90).
-Tested on the other dataset, F1-macro falls to 0.36-0.46 (CIC -> UNSW) and 0.27-0.44 (UNSW -> CIC):
+Tested on the other dataset, F1-macro falls to 0.36-0.46 (CIC -> UNSW) and 0.26-0.44 (UNSW -> CIC):
 
 | direction | mean F1-macro in-domain | mean F1-macro cross | trained on target | mean ROC-AUC cross |
 |---|---|---|---|---|
-| CIC-IDS2017 -> UNSW-NB15 | 0.981 | 0.390 | 0.842 | 0.614 |
-| UNSW-NB15 -> CIC-IDS2017 | 0.842 | 0.351 | 0.981 | 0.555 |
+| CIC-IDS2017 -> UNSW-NB15 | 0.981 | 0.390 | 0.846 | 0.615 |
+| UNSW-NB15 -> CIC-IDS2017 | 0.846 | 0.347 | 0.981 | 0.560 |
 
 **2. The two directions fail in opposite ways.**
 
@@ -72,14 +72,15 @@ Tested on the other dataset, F1-macro falls to 0.36-0.46 (CIC -> UNSW) and 0.27-
   above all very large server responses (`bwd_pkt_len_mean`: median 1,966 bytes for CIC attacks vs 130 for
   benign), and UNSW attacks have *smaller* responses than UNSW benign traffic (45 vs 89 bytes).
 - *UNSW -> CIC: almost everything is flagged.* The models catch 77% of CIC's attacks but also raise an alarm on
-  72% of benign flows (Random Forest 84%). Benign CIC traffic has few packets and low byte counts, which is what
+  72% of benign flows (Random Forest 86%). Benign CIC traffic has few packets and low byte counts, which is what
   attacks look like in UNSW.
 
 **3. Re-tuning the threshold does not rescue the models.** Even with a threshold chosen on the target labels,
-attack-class F1 only reaches 0.649 (CIC -> UNSW) and 0.368 (UNSW -> CIC), barely above the trivial
-"flag everything" rule (0.614 and 0.290 at attack rates of 44% and 17%). The mean target ROC-AUC is 0.61 and
-0.56, and the Random Forest trained on UNSW ranks CIC flows *worse than random* (ROC-AUC 0.396). This is
-concept shift, not just a shifted score scale: the ranking itself does not carry over.
+attack-class F1 only averages 0.650 (CIC -> UNSW) and 0.391 (UNSW -> CIC), not far above the trivial
+"flag everything" rule (0.615 and 0.290 at attack rates of 44% and 17%). The mean target ROC-AUC is 0.61 and
+0.56. Trained on UNSW, the Random Forest ranks CIC flows *worse than random* (ROC-AUC 0.391) and XGBoost no better
+than random (0.499). This is mostly concept shift, not just a shifted score scale: the ranking itself does not
+carry over. The exception is the MLP trained on UNSW (ROC-AUC 0.774, re-tuned F1 0.581), which keeps part of it.
 
 **4. The reason is visible in the features.**
 - For 7 of the 10 features the attack/benign relationship points the opposite way in the two datasets
@@ -88,14 +89,14 @@ concept shift, not just a shifted score scale: the ranking itself does not carry
   they send *fewer* (10 vs 12).
 - The distributions barely overlap: Kolmogorov-Smirnov distance up to 0.55 over all rows, and up to 0.89
   between the two datasets' attacks (`bwd_pkt_len_mean`).
-- A Random Forest tells CIC flows from UNSW flows with ROC-AUC 1.000 (accuracy 99.4%) on these features. Every
+- A Random Forest tells CIC flows from UNSW flows with ROC-AUC 1.000 (accuracy 99.5%) on these features. Every
   flow carries a clear "which lab am I from" fingerprint.
 - SHAP on the cross models (`reports/shap/cross_*`) agrees. The CIC-trained models rely mostly on
   `bwd_pkt_len_mean` and `bwd_bytes` (about 50% of the importance together), and the UNSW-trained ones on
   `packets_per_s` and `fwd_bytes`. Their false negatives on the target are driven by exactly these features.
 
 **5. Smoother models transfer slightly better.** The MLP has the highest cross ROC-AUC in both directions
-(0.671 and 0.690), and Logistic Regression has the best cross F1-macro from CIC (0.464). The tree models, which fit
+(0.672 and 0.774), and Logistic Regression has the best cross F1-macro from CIC (0.465). The tree models, which fit
 the source data best in-domain, transfer worst. Still, no model is usable on the other dataset.
 
 **Conclusion.** The models learn what attacks look like *in a particular testbed* (its traffic generators,
