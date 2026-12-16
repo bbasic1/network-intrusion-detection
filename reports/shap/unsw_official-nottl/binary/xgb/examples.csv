@@ -1,0 +1,5 @@
+kind,test_row,output,true,predicted,p_predicted,top_features
+true_positive,76555,,Attack,Attack,0.9999945163726807,ct_dst_src_ltm (+1.405); dbytes (+1.242); service (+1.238)
+true_negative,14026,,Benign,Benign,0.9999932646751404,dload (-5.308); state (-1.281); tcprtt (-1.015)
+false_positive,81181,,Benign,Attack,0.9999814033508301,tcprtt (+2.687); ackdat (+1.256); dload (-1.202)
+false_negative,97317,,Attack,Benign,0.9998900890350342,response_body_len (-2.678); ct_dst_ltm (-2.575); ct_dst_src_ltm (-0.711)

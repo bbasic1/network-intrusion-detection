@@ -1,0 +1,11 @@
+rank,feature,mean_abs_shap,share
+1,packets_per_s,0.9502766,0.19536099
+2,fwd_bytes,0.7873858,0.16187337
+3,fwd_pkt_len_mean,0.6631965,0.13634211
+4,bwd_pkt_len_mean,0.5563009,0.11436616
+5,fwd_bwd_byte_ratio,0.4759183,0.097840846
+6,bwd_bytes,0.34190965,0.07029091
+7,bytes_per_s,0.3131991,0.0643885
+8,fwd_pkts,0.3036099,0.062417123
+9,duration_s,0.2920679,0.060044274
+10,bwd_pkts,0.18034367,0.037075646

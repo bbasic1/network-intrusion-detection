@@ -1,0 +1,5 @@
+kind,test_row,output,true,predicted,p_predicted,top_features
+true_positive,249069,,Attack,Attack,0.9999971389770508,Bwd Packet Length Std (+4.983); Bwd Init Win Bytes (+1.576); Packet Length Std (+1.134)
+true_negative,104796,,Benign,Benign,0.9999971389770508,Bwd Packet Length Std (-2.850); Bwd Packet Length Mean (-1.808); Bwd Packet Length Min (-1.039)
+false_positive,232667,,Benign,Attack,0.9993749260902405,Bwd Init Win Bytes (+2.054); Bwd Packet Length Mean (+1.084); Bwd Packet Length Std (-1.048)
+false_negative,174608,,Attack,Benign,0.9998461008071899,Bwd Packet Length Std (-2.575); Bwd Packet Length Mean (-1.902); Bwd Init Win Bytes (-1.046)

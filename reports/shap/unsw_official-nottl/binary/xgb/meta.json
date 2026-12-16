@@ -1,0 +1,26 @@
+{
+  "split": "unsw_official-nottl",
+  "task": "binary",
+  "model": "xgb",
+  "units": "log-odds",
+  "base_values": {
+    "Attack": 0.086841
+  },
+  "n_test": 99609,
+  "n_explained": 1004,
+  "min_per_class": 20,
+  "shap_seconds": 0.4,
+  "total_seconds": 4.0,
+  "top10": [
+    "dload",
+    "ct_dst_src_ltm",
+    "tcprtt",
+    "ackdat",
+    "synack",
+    "service",
+    "sbytes",
+    "smean",
+    "dmean",
+    "dbytes"
+  ]
+}

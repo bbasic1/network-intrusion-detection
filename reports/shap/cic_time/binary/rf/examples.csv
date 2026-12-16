@@ -1,0 +1,5 @@
+kind,test_row,output,true,predicted,p_predicted,top_features
+true_positive,586869,,Attack,Attack,0.8301388888888889,Packet Length Std (+0.065); Bwd Packet Length Mean (+0.053); Bwd Packet Length Std (+0.050)
+true_negative,0,,Benign,Benign,1.0,Bwd Packet Length Std (-0.052); Bwd Packet Length Mean (-0.052); Bwd Segment Size Avg (-0.044)
+false_positive,81347,,Benign,Attack,0.9966838423437006,Fwd Seg Size Min (+0.055); Bwd Packets/s (+0.046); Bwd Packet Length Max (+0.038)
+false_negative,8625,,Attack,Benign,1.0,Bwd Packet Length Mean (-0.070); Bwd Packet Length Std (-0.057); Bwd Segment Size Avg (-0.052)

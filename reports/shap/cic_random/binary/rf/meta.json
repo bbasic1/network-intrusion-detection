@@ -1,0 +1,26 @@
+{
+  "split": "cic_random",
+  "task": "binary",
+  "model": "rf",
+  "units": "probability",
+  "base_values": {
+    "Attack": 0.499928
+  },
+  "n_test": 257280,
+  "n_explained": 1004,
+  "min_per_class": 20,
+  "shap_seconds": 14.8,
+  "total_seconds": 30.6,
+  "top10": [
+    "Bwd Packet Length Mean",
+    "Bwd Packet Length Std",
+    "Packet Length Std",
+    "Bwd Segment Size Avg",
+    "Packet Length Variance",
+    "Bwd Packet Length Max",
+    "Subflow Bwd Bytes",
+    "Packet Length Mean",
+    "Total Length of Bwd Packet",
+    "Bwd Init Win Bytes"
+  ]
+}
