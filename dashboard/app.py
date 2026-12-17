@@ -4,7 +4,8 @@ Run from the repo root, after the pipeline (see README):
 
     streamlit run dashboard/app.py
 
-Pages: flow explorer (alerts + SHAP explanations). Everything is read from reports/ and models/; nothing is trained here.
+Pages: overview, flow explorer (alerts + SHAP explanations), models, shift test,
+calibration & cost. Everything is read from reports/ and models/; nothing is trained here.
 """
 
 from __future__ import annotations
@@ -25,7 +26,8 @@ theme.apply()
 
 VIEWS = ROOT / "dashboard" / "views"
 pages = [
-    st.Page(VIEWS / "explorer.py", title="Flow explorer", default=True),
+    st.Page(VIEWS / "overview.py", title="Overview", default=True),
+    st.Page(VIEWS / "explorer.py", title="Flow explorer"),
     st.Page(VIEWS / "models.py", title="Models"),
     st.Page(VIEWS / "shift.py", title="Shift test"),
     st.Page(VIEWS / "calibration.py", title="Calibration & cost"),
