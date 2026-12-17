@@ -1,4 +1,5 @@
-"""Flow explorer: alert queue, one flow's calibrated score and its SHAP explanation."""
+"""Flow explorer: alert queue, one flow's calibrated score and its SHAP explanation,
+and the cost setting that decides what becomes an alert."""
 
 from __future__ import annotations
 
@@ -86,7 +87,45 @@ st.caption("Metrics on the full test set. The queue below is the SHAP sample, st
 
 # -- three panes ---------------------------------------------------------------------
 
-left, mid = st.columns([1.45, 3.6], gap="large")
+left, mid, right = st.columns([1.45, 2.6, 1.3], gap="large")
+
+with right:
+    T.label("Cost of a missed attack")
+    st.select_slider("Missed attack = … false alarms", RATIOS, key="xp_ratio",
+                     format_func=lambda r: f"{r}×", label_visibility="collapsed")
+    st.html(
+        f'<div class="xa-note">One missed attack is worth <b style="color:{T.TEXT}">{ratio}</b> false alarms. '
+        f'With calibrated probabilities the cheapest rule is to alert when P(attack) ≥ 1 / (1 + {ratio}) = '
+        f'<span class="mono" style="color:{T.ACCENT}">{threshold:.3f}</span>.</div>'
+    )
+    if run_costs is not None:
+        st.altair_chart(charts.cost_curves(run_costs, ratio), width="stretch", theme=None)
+        T.note("Normalised cost on the test set: 1 = no better than the best trivial rule (flag nothing or everything).")
+    rel = runtime.reliability(split, task, model, calib)
+    cal_tab = data.calibration_table()
+    ece_txt = ""
+    if cal_tab is not None:
+        ct = cal_tab[(cal_tab["split"] == split) & (cal_tab["task"] == task) & (cal_tab["model"] == model)
+                     & (cal_tab["eval_set"] == "test")]
+        if len(ct):
+            best = ct["best_method"].iloc[0]
+            raw_ece = ct.loc[ct["method"] == "raw", "ece"]
+            best_ece = ct.loc[ct["method"] == best, "ece"]
+            if len(raw_ece) and len(best_ece):
+                ece_txt = f"ECE {raw_ece.iloc[0]:.3f} → {best_ece.iloc[0]:.3f} ({best})"
+    st.html(f'<div class="xa-label" style="margin-top:18px">Reliability <span style="float:right;letter-spacing:0;text-transform:none">{escape(ece_txt)}</span></div>')
+    if rel is not None:
+        if sample.binary:
+            st.altair_chart(charts.reliability(rel), width="stretch", theme=None)
+        else:
+            st.altair_chart(charts.reliability(rel, "confidence of predicted class", "accuracy"),
+                            width="stretch", theme=None)
+    else:
+        img = data.image("extension", split, task, f"reliability_{model}.png")
+        if img:
+            st.image(str(img))
+        else:
+            T.note("No test predictions found (reports/results/.../predictions.npz).")
 
 queue = runtime.build_queue(sample, calib, threshold)
 
