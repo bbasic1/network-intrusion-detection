@@ -114,3 +114,66 @@ def reliability(bins: pd.DataFrame, xlabel: str = "predicted P(attack)", ylabel:
                  alt.Tooltip("frac_pos:Q", format=".3f"), alt.Tooltip("count:Q", format=",")],
     )
     return style(diag + pts, height=240)
+
+
+def metric_bars(df: pd.DataFrame, metric: str, title: str) -> alt.Chart:
+    """Grouped horizontal bars: one group per split, one bar per model (colour = model)."""
+    d = df.copy()
+    d["model_label"] = d["model"].map(SHORT)
+    splits = list(d["split_label"].drop_duplicates())
+    models = [SHORT[m] for m in SHORT if m in set(d["model"])]
+    lo = max(0.0, float(d[metric].min()) - 0.05)
+    enc = dict(
+        y=alt.Y("split_label:N", sort=splits, title=None,
+                axis=alt.Axis(labelFont=T.SANS, labelColor=T.TEXT, labelLimit=260, labelPadding=8)),
+        yOffset=alt.YOffset("model_label:N", sort=models),
+    )
+    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=2, height=13).encode(
+        x=alt.X(f"{metric}:Q", title=title, scale=alt.Scale(domain=[lo, 1.0], clamp=True)),
+        color=alt.Color("model_label:N", title=None, sort=models,
+                        scale=alt.Scale(domain=list(SHORT.values()), range=[T.MODEL_COLORS[m] for m in SHORT])),
+        tooltip=[alt.Tooltip("split_label:N", title="split"), alt.Tooltip("model_label:N", title="model"),
+                 alt.Tooltip(f"{metric}:Q", format=".4f")],
+        **enc,
+    )
+    vals = bars.mark_text(align="left", dx=4, font=T.MONO, fontSize=10).encode(
+        text=alt.Text(f"{metric}:Q", format=".3f"), color=alt.value(T.TEXT_2))
+    return style(alt.layer(bars, vals), height=len(splits) * len(models) * 19 + 24)
+
+
+def importance(imp: pd.DataFrame, units: str, top: int = 15, mark: set[str] | None = None) -> alt.Chart:
+    d = imp.head(top).copy()
+    d["flag"] = d["feature"].isin(mark or set())
+    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=3, height=14).encode(
+        x=alt.X("mean_abs_shap:Q", title=f"mean |SHAP| ({units})"),
+        y=alt.Y("feature:N", sort="-x", title=None, axis=alt.Axis(labelFont=T.SANS, labelColor=T.TEXT, labelLimit=280)),
+        color=alt.condition(alt.datum.flag, alt.value(T.ACCENT), alt.value("#5b6068")),
+        tooltip=[alt.Tooltip("feature:N"), alt.Tooltip("mean_abs_shap:Q", format=".4f"),
+                 alt.Tooltip("share:Q", format=".1%")],
+    )
+    return style(bars, height=24 * len(d))
+
+
+def confusion(cm: pd.DataFrame) -> alt.Chart:
+    """Row-normalised confusion matrix (share of each true class), counts in the tooltip."""
+    m = cm.copy()
+    m.index = [str(i).removeprefix("true_") for i in m.index]
+    m.columns = [str(c).removeprefix("pred_") for c in m.columns]
+    long = m.reset_index(names="true").melt(id_vars="true", var_name="predicted", value_name="count")
+    long["share"] = long["count"] / long.groupby("true")["count"].transform("sum").replace(0, np.nan)
+    order = list(m.index)
+    base = alt.Chart(long).encode(
+        x=alt.X("predicted:N", sort=order, title="predicted", axis=alt.Axis(labelAngle=-40, labelFont=T.SANS)),
+        y=alt.Y("true:N", sort=order, title="true", axis=alt.Axis(labelFont=T.SANS)),
+    )
+    heat = base.mark_rect(cornerRadius=2).encode(
+        color=alt.Color("share:Q", legend=None, scale=alt.Scale(domain=[0, 1], range=[T.SURFACE, "#338ced"])),
+        tooltip=[alt.Tooltip("true:N"), alt.Tooltip("predicted:N"), alt.Tooltip("count:Q", format=","),
+                 alt.Tooltip("share:Q", format=".1%")],
+    )
+    text = base.mark_text(font=T.MONO, fontSize=11).encode(
+        text=alt.Text("share:Q", format=".0%"),
+        color=alt.condition(alt.datum.share > 0.5, alt.value("#ffffff"), alt.value(T.MUTED)),
+    )
+    side = max(220, 34 * len(order))
+    return style((heat + text).properties(width=side, height=side))
