@@ -79,3 +79,38 @@ def waterfall(contrib: pd.DataFrame, base: float, units: str) -> alt.Chart:
     text = alt.Chart(df).mark_text(align="left", dx=6, font=T.MONO, fontSize=11, color=T.TEXT_2).encode(
         x=alt.X("right:Q"), y=y, text="shown:N").transform_calculate(right="max(datum.start, datum.end)")
     return style(alt.layer(bars, ticks, text), height=34 * len(df))
+
+
+def cost_curves(costs: pd.DataFrame, ratio: float) -> alt.Chart:
+    """Normalised cost by cost ratio for the main threshold policies; the rule marks the chosen ratio."""
+    df = costs[costs["policy"].isin(POLICY_COLORS)].copy()
+    df["policy_label"] = df["policy"].map(POLICY_LABELS)
+    dom = [POLICY_LABELS[p] for p in POLICY_COLORS]
+    base = alt.Chart(df).encode(
+        x=alt.X("ratio:Q", title="a missed attack costs … false alarms", scale=alt.Scale(type="log"),
+                axis=alt.Axis(values=[1, 10, 100, 1000], format="~s")),
+        y=alt.Y("normalised_cost:Q", title="normalised cost", scale=alt.Scale(domain=[0, 1.5], clamp=True)),
+        color=alt.Color("policy_label:N", title=None,
+                        scale=alt.Scale(domain=dom, range=list(POLICY_COLORS.values())),
+                        legend=alt.Legend(orient="bottom", columns=2, symbolSize=40)),
+        tooltip=[alt.Tooltip("policy_label:N", title="policy"), alt.Tooltip("ratio:Q"),
+                 alt.Tooltip("threshold:Q", format=".3f"), alt.Tooltip("cost_per_1000:Q", format=".1f", title="cost / 1000"),
+                 alt.Tooltip("recall_attack:Q", format=".3f", title="recall")],
+    )
+    lines = base.mark_line(strokeWidth=2) + base.mark_point(size=40, filled=True)
+    rule = alt.Chart(pd.DataFrame({"ratio": [ratio]})).mark_rule(color=T.ACCENT, strokeDash=[3, 3]).encode(x="ratio:Q")
+    return style(alt.layer(rule, lines), height=230)
+
+
+def reliability(bins: pd.DataFrame, xlabel: str = "predicted P(attack)", ylabel: str = "observed attack rate") -> alt.Chart:
+    diag = alt.Chart(pd.DataFrame({"x": [0, 1], "y": [0, 1]})).mark_line(
+        color=T.LINE_2, strokeDash=[3, 3]).encode(x="x:Q", y="y:Q")
+    pts = alt.Chart(bins).mark_point(size=60, strokeWidth=1.5).encode(
+        x=alt.X("mean_pred:Q", title=xlabel, scale=alt.Scale(domain=[0, 1])),
+        y=alt.Y("frac_pos:Q", title=ylabel, scale=alt.Scale(domain=[0, 1])),
+        color=alt.Color("scores:N", title=None, scale=alt.Scale(domain=["raw", "calibrated"], range=[T.MUTED, T.ACCENT])),
+        fill=alt.Fill("scores:N", legend=None, scale=alt.Scale(domain=["raw", "calibrated"], range=["transparent", T.ACCENT])),
+        tooltip=[alt.Tooltip("scores:N"), alt.Tooltip("mean_pred:Q", format=".3f"),
+                 alt.Tooltip("frac_pos:Q", format=".3f"), alt.Tooltip("count:Q", format=",")],
+    )
+    return style(diag + pts, height=240)
