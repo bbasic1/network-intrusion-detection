@@ -42,7 +42,7 @@ models/       trained models
 reports/      figures, tables, error analysis
 dashboard/    security dashboard with alerts and explanations
 docs/         literature, assumptions, split protocol
-tests/        checks for the calibration and cost functions
+tests/        checks for the calibration, cost and dashboard logic
 ```
 
 ## Setup
@@ -109,6 +109,14 @@ pip install -r requirements.txt
    ```
    Results land in `reports/extension/` (`summary.md`, reliability diagrams, cost curves, also under distribution shift).
    See [`docs/calibration_costs.md`](docs/calibration_costs.md).
+
+8. **Security dashboard** (alerts, SHAP explanations, shift and calibration results):
+   ```bash
+   python tests/test_dashboard.py
+   streamlit run dashboard/app.py
+   ```
+   Opens at http://localhost:8501. The flow explorer needs the models and SHAP samples from steps 4, 5 and 7
+   on the same machine; the other pages read the committed reports. See [`docs/dashboard.md`](docs/dashboard.md).
 
 ## Limitations
 
