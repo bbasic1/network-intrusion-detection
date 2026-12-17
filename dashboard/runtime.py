@@ -108,3 +108,85 @@ def load_predictions(split: str, task: str, model: str) -> dict | None:
         return None
     z = np.load(f, allow_pickle=False)
     return {"y_true": z["y_true"], "proba": z["proba"].astype(np.float64)}
+
+
+# -- scores ----------------------------------------------------------------------
+
+
+def benign_index(class_names: list[str]) -> int:
+    for i, c in enumerate(class_names):
+        if c in BENIGN_NAMES:
+            return i
+    return 0
+
+
+def calibrated(proba: np.ndarray, calib: dict | None, binary: bool) -> np.ndarray:
+    """Calibrated class probabilities (n, K). Falls back to the raw ones without a calibrator."""
+    if calib is None or calib.get("calibrator") is None:
+        return proba
+    if binary:
+        p = np.clip(calib["calibrator"].transform(proba[:, 1]), 0.0, 1.0)
+        return np.column_stack([1.0 - p, p])
+    return calib["calibrator"].transform(proba)
+
+
+def p_attack(P: np.ndarray, class_names: list[str], binary: bool) -> np.ndarray:
+    """P(attack): the attack column (binary) or 1 - P(benign) (multiclass)."""
+    if binary:
+        return P[:, 1]
+    return 1.0 - P[:, benign_index(class_names)]
+
+
+def bayes_threshold(ratio: float) -> float:
+    """Alert when calibrated P(attack) >= c_fp / (c_fp + c_fn), with c_fp = 1 and c_fn = ratio."""
+    return 1.0 / (1.0 + float(ratio))
+
+
+def build_queue(s: Sample, calib: dict | None, threshold: float) -> pd.DataFrame:
+    """One row per sampled flow, sorted by calibrated P(attack), alerts first."""
+    P = calibrated(s.proba, calib, s.binary)
+    pa = p_attack(P, s.class_names, s.binary)
+    alert = pa >= threshold
+    if s.binary:
+        pred = np.where(alert, "Attack", "Benign")
+    else:
+        b = benign_index(s.class_names)
+        attack_cols = [k for k in range(len(s.class_names)) if k != b]
+        top_attack = np.array(attack_cols)[P[:, attack_cols].argmax(axis=1)]
+        pred = np.where(alert, np.array(s.class_names, dtype=object)[top_attack], s.class_names[b])
+    truth = np.array([s.class_names[k] if k >= 0 else "unseen class" for k in s.y_true], dtype=object)
+    is_attack_true = np.array([t not in BENIGN_NAMES for t in truth])
+    df = pd.DataFrame({
+        "i": np.arange(len(pa)),
+        "flow": [f"#{r}" for r in s.test_row],
+        "predicted": pred,
+        "p_attack": pa,
+        "p_raw": p_attack(s.proba, s.class_names, s.binary),
+        "truth": truth,
+        "alert": alert,
+        "outcome": np.select(
+            [alert & is_attack_true, alert & ~is_attack_true, ~alert & is_attack_true],
+            ["caught", "false alarm", "missed"], "ok",
+        ),
+    })
+    return df.sort_values(["alert", "p_attack"], ascending=[False, False]).reset_index(drop=True)
+
+
+def explained_output(s: Sample, i: int, P: np.ndarray) -> int:
+    """Which SHAP output explains row i: the attack output (binary) or the predicted class."""
+    if s.binary:
+        return 0
+    return int(P[i].argmax())
+
+
+def contributions(s: Sample, i: int, j: int, k: int = 8) -> pd.DataFrame:
+    """Top-k features by |SHAP| for row i / output j, plus one row for the rest."""
+    v = s.values[i, :, j].astype(np.float64)
+    order = np.argsort(-np.abs(v))
+    top = order[:k]
+    rows = [{"feature": s.feature_names[f], "value": s.raw.iloc[i, f] if f < s.raw.shape[1] else np.nan,
+             "shap": float(v[f])} for f in top]
+    rest = order[k:]
+    if len(rest):
+        rows.append({"feature": f"{len(rest)} other features", "value": np.nan, "shap": float(v[rest].sum())})
+    return pd.DataFrame(rows)
