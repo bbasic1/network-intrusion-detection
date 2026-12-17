@@ -26,6 +26,7 @@ theme.apply()
 VIEWS = ROOT / "dashboard" / "views"
 pages = [
     st.Page(VIEWS / "explorer.py", title="Flow explorer", default=True),
+    st.Page(VIEWS / "models.py", title="Models"),
 ]
 st.logo(str(ROOT / "dashboard" / "logo.svg"), size="small")
 st.navigation(pages, position="top").run()
