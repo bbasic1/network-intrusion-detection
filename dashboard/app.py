@@ -28,6 +28,7 @@ pages = [
     st.Page(VIEWS / "explorer.py", title="Flow explorer", default=True),
     st.Page(VIEWS / "models.py", title="Models"),
     st.Page(VIEWS / "shift.py", title="Shift test"),
+    st.Page(VIEWS / "calibration.py", title="Calibration & cost"),
 ]
 st.logo(str(ROOT / "dashboard" / "logo.svg"), size="small")
 st.navigation(pages, position="top").run()
