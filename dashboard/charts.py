@@ -177,3 +177,45 @@ def confusion(cm: pd.DataFrame) -> alt.Chart:
     )
     side = max(220, 34 * len(order))
     return style((heat + text).properties(width=side, height=side))
+
+
+def shift_f1(df: pd.DataFrame, metric: str = "f1_attack") -> alt.Chart:
+    """One direction: F1 per model (groups) and evaluation setting (bars)."""
+    from dashboard.data import SHIFT_SETTINGS
+
+    d = df[df["setting"].isin(SHIFT_SETTINGS)].copy()
+    d["setting_label"] = d["setting"].map(SHIFT_SETTINGS)
+    d["model_label"] = d["model"].map(SHORT)
+    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=2, height=13).encode(
+        x=alt.X(f"{metric}:Q", title="F1 (attack)", scale=alt.Scale(domain=[0, 1])),
+        y=alt.Y("model_label:N", title=None, sort=list(SHORT.values()),
+                axis=alt.Axis(labelFont=T.SANS, labelColor=T.TEXT, labelPadding=8)),
+        yOffset=alt.YOffset("setting_label:N", sort=list(SHIFT_SETTINGS.values())),
+        color=alt.Color("setting_label:N", title=None, sort=list(SHIFT_SETTINGS.values()),
+                        scale=alt.Scale(domain=list(SHIFT_SETTINGS.values()),
+                                        range=["#5b6068", "#338ced", T.ATTACK, T.ACCENT])),
+        tooltip=[alt.Tooltip("model_label:N", title="model"), alt.Tooltip("setting_label:N", title="setting"),
+                 alt.Tooltip(f"{metric}:Q", format=".3f"), alt.Tooltip("roc_auc:Q", format=".3f", title="ROC-AUC"),
+                 alt.Tooltip("pr_auc:Q", format=".3f", title="PR-AUC")],
+    )
+    vals = bars.mark_text(align="left", dx=4, font=T.MONO, fontSize=10).encode(
+        text=alt.Text(f"{metric}:Q", format=".2f"), color=alt.value(T.TEXT_2))
+    return style(alt.layer(bars, vals), height=4 * 4 * 19 + 24)
+
+
+def feature_shift(fs: pd.DataFrame) -> alt.Chart:
+    d = fs.sort_values("ks_all", ascending=False).copy()
+    d["flips"] = d["direction_flips"].astype(str).str.lower().eq("true")
+    bars = alt.Chart(d).mark_bar(cornerRadiusEnd=3, height=14).encode(
+        x=alt.X("ks_all:Q", title="Kolmogorov–Smirnov distance, CIC vs UNSW", scale=alt.Scale(domain=[0, 1])),
+        y=alt.Y("feature:N", sort="-x", title=None, axis=alt.Axis(labelFont=T.MONO, labelColor=T.TEXT)),
+        color=alt.Color("flips:N", title=None,
+                        scale=alt.Scale(domain=[True, False], range=[T.ATTACK, "#5b6068"]),
+                        legend=alt.Legend(labelExpr="datum.value ? 'attack/benign direction flips' : 'same direction'")),
+        tooltip=[alt.Tooltip("feature:N"), alt.Tooltip("ks_all:Q", format=".2f", title="KS all"),
+                 alt.Tooltip("ks_benign:Q", format=".2f", title="KS benign"),
+                 alt.Tooltip("ks_attack:Q", format=".2f", title="KS attacks"),
+                 alt.Tooltip("cic_attack_vs_benign:Q", format=".2f", title="CIC attack/benign median"),
+                 alt.Tooltip("unsw_attack_vs_benign:Q", format=".2f", title="UNSW attack/benign median")],
+    )
+    return style(bars, height=26 * len(d))
