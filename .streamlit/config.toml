@@ -1,0 +1,28 @@
+# Streamlit settings for the dashboard (run from the repo root: streamlit run dashboard/app.py)
+
+[server]
+headless = true
+runOnSave = false
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "dark"
+primaryColor = "#f0b44c"
+backgroundColor = "#0f1012"
+secondaryBackgroundColor = "#16181b"
+textColor = "#e8e8e6"
+borderColor = "#24272c"
+linkColor = "#f0b44c"
+redColor = "#eb6263"
+blueColor = "#338ced"
+baseRadius = "4px"
+showWidgetBorder = true
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+codeFont = "IBM Plex Mono:https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap"
+headingFont = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+chartCategoricalColors = ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef", "#eb6263"]
