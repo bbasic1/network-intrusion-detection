@@ -1,128 +1,160 @@
-# Explainable AI for Network Intrusion Detection
+# UCL Fantasy Predictor ⚽
 
-MLST project (2026/2027). Classify network flows, detect intrusions, and explain the model's decisions.
+Model koji za svako kolo **UEFA Champions League Fantasy** igre procjenjuje **expected points (xPts)** svakog igrača i ispisuje najbolje izbore, ukupno i po pozicijama.
 
-## Research question
+Ideja nije pogoditi tačan broj bodova (fantasy bodovi su jako "šumoviti"), nego dobiti **bolju rang listu** igrača od jednostavnog biranja po formi.
 
-Does the model generalize across time periods and network environments?
+---
 
-## Task
+## Kako model radi
 
-- **Binary:** normal vs. attack
-- **Multiclass:** attack type
-
-Both tasks are evaluated separately.
-
-## Data
-
-- CIC-IDS2017
-- UNSW-NB15
-
-Datasets are not stored in this repo (see `data/raw/` in `.gitignore`). Download them yourself and place them in `data/raw/`.
-
-## Methods
-
-- Baseline: Logistic Regression
-- Random Forest, XGBoost, MLP
-- Explanations: SHAP (global and per-prediction)
-- Probability calibration (Platt, isotonic, temperature scaling) and cost-sensitive decision thresholds
-
-## Evaluation
-
-- F1, PR-AUC, confusion matrix
-- Distribution shift: train on one dataset or time period, test on another
-
-## Project structure
+Za svakog igrača model ne predviđa bodove direktno, nego vjerovatnoće događaja koji donose bodove, pa ih pretvara u bodove po pravilima igre:
 
 ```
-data/         raw and processed data (not tracked)
-notebooks/    exploratory analysis
-src/          pipeline, training, evaluation
-models/       trained models
-reports/      figures, tables, error analysis
-dashboard/    security dashboard with alerts and explanations
-docs/         literature, assumptions, split protocol
-tests/        checks for the calibration, cost and dashboard logic
+xPts = bodovi za nastup
+     + očekivani golovi × bodovi za gol (po poziciji)
+     + očekivane asistencije × 3
+     + P(clean sheet) × bodovi za clean sheet
+     + osvojene lopte, odbrane, igrač utakmice
+     − primljeni golovi, kartoni
 ```
 
-## Setup
+### 1. Jačina timova
+- Početna procjena dolazi iz **ručnog rejtinga timova** (`data/team_ratings.csv`, skala 1–100).
+- Procjena se kombinuje sa **stvarnim rezultatima u UCL-u**. Na početku sezone rejting nosi većinu težine, a kako se kola igraju, stvarni rezultati ga postepeno preuzimaju.
+- Faktori napada i odbrane su ograničeni da male uzorke (2–3 kola) ne pretvore u ekstremne vrijednosti.
 
+### 2. Očekivani golovi utakmice
+```
+golovi tima = prosjek lige × napad tima × odbrana protivnika × domaći teren
+P(clean sheet) = e^(−očekivani golovi protivnika)     (Poissonova raspodjela)
+```
+
+### 3. Udio igrača u golovima tima
+Očekivani golovi igrača = **očekivani golovi tima × udio igrača u golovima tima**.
+
+Udio se računa iz stope po 90 minuta i očekivanih minuta svih igrača tima. Stopa kombinuje tri izvora:
+- statistiku iz UCL Fantasy igre (ove sezone),
+- **xG i xA iz domaće lige** (Understat, top 5 liga), koji su mnogo stabilniji od stvarnih golova,
+- prosjek pozicije, kao "ublažavanje" za igrače s malo minuta.
+
+### 4. Minute i dostupnost
+Očekivane minute dolaze iz prosjeka minuta (UCL + liga) i statusa dostupnosti iz igre (*In contention*, *Unlikely to start*, povrede).
+
+---
+
+## Izvori podataka
+
+| Izvor | Šta daje | Kako se skida |
+|---|---|---|
+| UCL Fantasy (`players_90_en_3.json`) | igrači, cijene, pozicije, bodovi, statistika, sljedeći protivnik, dostupnost | ručno iz browsera (vidi ispod) |
+| [Understat](https://understat.com) | xG, xA, minute u domaćoj ligi (EPL, La Liga, Bundesliga, Serie A, Ligue 1) | automatski, paket `understatapi` |
+| `data/team_ratings.csv` | ručna procjena jačine 36 timova | ručno |
+
+---
+
+## Struktura projekta
+
+```
+├── data/
+│   ├── raw/                     # sirovi podaci (nije na GitHubu)
+│   ├── processed/               # očišćene tabele i predikcije
+│   └── team_ratings.csv         # ručni rejting timova
+├── src/
+│   ├── fetch.py                 # učitavanje UCL Fantasy JSON-a
+│   ├── clean.py                 # JSON -> tabela igrača
+│   ├── understat_fetch.py       # xG/xA iz domaćih liga
+│   ├── match_players.py         # spajanje UCL i Understat igrača po imenu
+│   ├── make_ratings_template.py # šablon za rejting timova
+│   ├── model.py                 # xPts model
+│   └── predict.py               # top 10 i predikcije po kolu
+├── app.py                       # Streamlit aplikacija (u izradi)
+└── requirements.txt
+```
+
+---
+
+## Pokretanje
+
+### Instalacija
 ```bash
 python -m venv .venv
-.venv\Scripts\activate
+.venv\Scripts\activate          # Windows
 pip install -r requirements.txt
 ```
 
-## Reproducing Results
+### Prije svakog kola
 
-1. **Set up the virtual environment and install dependencies:**
-   * **Windows (PowerShell):**
-     ```powershell
-     python -m venv .venv
-     .\.venv\Scripts\activate
-     pip install -r requirements.txt
-     ```
-   * **macOS / Linux:**
-     ```bash
-     python3 -m venv .venv
-     source .venv/bin/activate
-     pip install -r requirements.txt
-     ```
+**1. Skini podatke iz UCL Fantasy igre**
 
-2. **Download the raw datasets** into `data/raw/cicids2017/` and `data/raw/unsw-nb15/` following the exact steps in [`docs/data.md`](docs/data.md).
+UEFA blokira automatske zahtjeve, pa se ovaj korak radi ručno:
+1. Otvori UCL Fantasy u Chromeu, `Ctrl + Shift + I` → **Network** → **Fetch/XHR**
+2. Osvježi stranicu i nađi zahtjev `players_..._en_....json`
+3. Otvori njegov URL u novom tabu i sačuvaj ga (`Ctrl + S`) kao `data/raw/players.json`
 
-3. **Run the preprocessing, harmonization, and split pipeline in order:**
-   ```bash
-   python src/preprocess_cicids2017.py
-   python src/preprocess_unsw_nb15.py
-   python src/harmonize.py
-   python src/splits.py
-   ```
+**2. Pokreni pipeline**
+```bash
+python src/clean.py             # očisti UCL podatke
+python src/understat_fetch.py   # skini xG/xA iz liga
+python src/match_players.py     # spoji igrače
+python src/predict.py           # izračunaj xPts
+```
 
-4. **Train and evaluate the models** (Logistic Regression, Random Forest, XGBoost, MLP):
-   ```bash
-   python src/train.py --all --sample-frac 0.1
-   ```
-   `--sample-frac` sets the share of training rows used (validation and test sets always stay full size).
-   Results land in `reports/results/` (`summary.md`, metrics, confusion matrices, PR curves) and
-   fitted models in `models/` (not tracked). See [`docs/modeling.md`](docs/modeling.md) for all options.
+`predict.py` ispisuje:
+- top 10 igrača po xPts
+- najbolje po pozicijama (GK, DEF, MID, FWD)
+- razlaganje xPts po kategorijama (golovi, asistencije, clean sheet…)
+- očekivane golove svake utakmice, kao provjeru realnosti modela
 
-5. **Explain the tree models with SHAP** (global importance, per-connection explanations, UNSW with vs. without TTL):
-   ```bash
-   python src/explain.py
-   ```
-   Results land in `reports/shap/` (`summary.md`, beeswarm/bar plots, waterfall examples).
-   See [`docs/explainability.md`](docs/explainability.md).
+i čuva:
+- `data/processed/predictions.csv`: sve kolone, za analizu
+- `data/processed/predictions_mdN.csv`: kratka lista za kolo N, za kasniju evaluaciju
 
-6. **Run the cross-dataset distribution-shift test** (train on CIC-IDS2017, test on UNSW-NB15 and the reverse):
-   ```bash
-   python src/shift_test.py
-   python src/explain.py --splits cross_cic_to_unsw cross_unsw_to_cic
-   ```
-   Results land in `reports/shift/` (`summary.md`, metrics, feature-shift analysis).
-   See [`docs/shift_test.md`](docs/shift_test.md).
+### Rejting timova
+Na početku sezone:
+```bash
+python src/make_ratings_template.py
+```
+pa u `data/team_ratings.csv` upiši rejting 1–100 za svaki tim. Ažuriraj ga kad se desi nešto bitno (povreda ključnog igrača, promjena trenera).
 
-7. **Advanced extension: probability calibration and cost-sensitive thresholds** (uses the saved models, nothing is retrained):
-   ```bash
-   python tests/test_calibration_costs.py
-   python src/extension.py
-   ```
-   Results land in `reports/extension/` (`summary.md`, reliability diagrams, cost curves, also under distribution shift).
-   See [`docs/calibration_costs.md`](docs/calibration_costs.md).
+---
 
-8. **Security dashboard** (alerts, SHAP explanations, shift and calibration results):
-   ```bash
-   python tests/test_dashboard.py
-   streamlit run dashboard/app.py
-   ```
-   Opens at http://localhost:8501. The flow explorer needs the models and SHAP samples from steps 4, 5 and 7
-   on the same machine; the other pages read the committed reports. See [`docs/dashboard.md`](docs/dashboard.md).
+## Glavni parametri (`src/model.py`)
 
-## Limitations
+| Parametar | Značenje |
+|---|---|
+| `PTS` | pravila bodovanja UCL Fantasy igre |
+| `LEAGUE_AVG` | dugoročni prosjek golova po timu po utakmici |
+| `RATING_SPREAD` | koliko ručni rejting razdvaja jake i slabe timove |
+| `K_TEAM` | koliko "utakmica" vrijedi ručni rejting u odnosu na stvarne rezultate |
+| `K_PLAYER`, `K_NO_LEAGUE` | jačina ublažavanja stope igrača prema prosjeku pozicije |
+| `LEAGUE_WEIGHT` | težina minute u domaćoj ligi u odnosu na minutu u UCL-u |
 
-Data representativeness, bias, licenses, privacy, and deployment limits are documented in `docs/`. Results come from offline evaluation on public datasets, not from validation in a real network.
+---
 
-## Team
+## Ograničenja
 
-- Bakir Bašić
-- Emir Krivdić
+- Understat pokriva samo top 5 liga, pa za igrače iz Portugala, Holandije, Belgije, Turske itd. model ima manje podataka.
+- Ručni rejting timova je subjektivan.
+- Model ne zna za najave sastava i rotaciju prije same utakmice.
+- UCL Fantasy podaci se skidaju ručno jer UEFA blokira skripte.
+
+---
+
+## Plan razvoja
+
+- [x] Čišćenje UCL Fantasy podataka
+- [x] Prvi xPts model
+- [x] Ručni rejting timova
+- [x] xG/xA iz domaćih liga (Understat)
+- [x] Kalibracija modela preko očekivanih golova po utakmici
+- [ ] Backtest: poređenje predikcija sa stvarnim bodovima po kolu
+- [ ] Streamlit aplikacija s filterima (pozicija, cijena)
+- [ ] Automatsko pokretanje preko GitHub Actions
+- [ ] ML model (LightGBM) kad bude dovoljno podataka
+
+---
+
+## Autor
+
+Bakir Bašić, student Data Science and Artificial Intelligence, Elektrotehnički fakultet Sarajevo
