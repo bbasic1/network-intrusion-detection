@@ -190,3 +190,25 @@ def contributions(s: Sample, i: int, j: int, k: int = 8) -> pd.DataFrame:
     if len(rest):
         rows.append({"feature": f"{len(rest)} other features", "value": np.nan, "shap": float(v[rest].sum())})
     return pd.DataFrame(rows)
+
+
+def reliability(split: str, task: str, model: str, calib: dict | None, n_bins: int = 10):
+    """Reliability bins (raw and calibrated) on the full test set, or None without predictions."""
+    from src.calibration import reliability_bins, top_label
+
+    pred = load_predictions(split, task, model)
+    if pred is None:
+        return None
+    y, P = pred["y_true"], pred["proba"]
+    binary = task == "binary"
+    Pc = calibrated(P, calib, binary)
+    out = []
+    for name, Q in (("raw", P), ("calibrated", Pc)):
+        if binary:
+            yy, pp = y, Q[:, 1]
+        else:
+            keep = y >= 0
+            pp, yy = top_label(y[keep], Q[keep])  # confidence, 1 if the prediction is right
+        b = reliability_bins(yy, pp, n_bins=n_bins, strategy="quantile")
+        out.append(b.assign(scores=name))
+    return pd.concat(out, ignore_index=True).dropna(subset=["mean_pred"])
