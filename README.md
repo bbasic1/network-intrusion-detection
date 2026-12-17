@@ -1,160 +1,191 @@
-# UCL Fantasy Predictor ⚽
+# Explainable AI for Network Intrusion Detection
 
-Model koji za svako kolo **UEFA Champions League Fantasy** igre procjenjuje **expected points (xPts)** svakog igrača i ispisuje najbolje izbore, ukupno i po pozicijama.
+Course project for MLST (Machine Learning: Supervised Techniques), 2026/2027.
 
-Ideja nije pogoditi tačan broj bodova (fantasy bodovi su jako "šumoviti"), nego dobiti **bolju rang listu** igrača od jednostavnog biranja po formi.
+We train classifiers that label network flows as normal traffic or as an attack, explain their
+decisions with SHAP, and check how well they hold up when the network changes. A small Streamlit
+dashboard puts the alerts and their explanations in one place.
 
----
+**Research question:** does a model that works well on one network still work on another time
+period or another network?
 
-## Kako model radi
+Short answer: within one dataset the models look almost perfect, but they lean on features that
+describe the lab network rather than the attack. On a different network they fall apart.
 
-Za svakog igrača model ne predviđa bodove direktno, nego vjerovatnoće događaja koji donose bodove, pa ih pretvara u bodove po pravilima igre:
+## Results at a glance
 
-```
-xPts = bodovi za nastup
-     + očekivani golovi × bodovi za gol (po poziciji)
-     + očekivane asistencije × 3
-     + P(clean sheet) × bodovi za clean sheet
-     + osvojene lopte, odbrane, igrač utakmice
-     − primljeni golovi, kartoni
-```
+All numbers are on held-out test sets. Full tables are in [`reports/`](reports/).
 
-### 1. Jačina timova
-- Početna procjena dolazi iz **ručnog rejtinga timova** (`data/team_ratings.csv`, skala 1–100).
-- Procjena se kombinuje sa **stvarnim rezultatima u UCL-u**. Na početku sezone rejting nosi većinu težine, a kako se kola igraju, stvarni rezultati ga postepeno preuzimaju.
-- Faktori napada i odbrane su ograničeni da male uzorke (2–3 kola) ne pretvore u ekstremne vrijednosti.
+| Experiment | What changes | Best model | Result |
+|---|---|---|---|
+| CIC-IDS2017, random split | nothing (same days, same hosts) | XGBoost | F1-macro 0.999 |
+| CIC-IDS2017, time split | test on later days with new attack types | Random Forest / XGBoost | F1-macro 0.965, recall drops to 0.89 |
+| UNSW-NB15, official split | different lab network | XGBoost | F1-macro 0.824, false-positive rate 25% |
+| CIC-IDS2017 multiclass | attack type, random split | Random Forest | F1-macro 0.958 |
+| UNSW-NB15 multiclass | attack type, official split | Random Forest | F1-macro 0.559 |
+| Train on CIC, test on UNSW | whole network | all models | F1-macro 0.98 → 0.39, catches 5% of attacks |
+| Train on UNSW, test on CIC | whole network | all models | F1-macro 0.85 → 0.35, false-positive rate 72% |
 
-### 2. Očekivani golovi utakmice
-```
-golovi tima = prosjek lige × napad tima × odbrana protivnika × domaći teren
-P(clean sheet) = e^(−očekivani golovi protivnika)     (Poissonova raspodjela)
-```
+What we learned from the explanations and the extension:
 
-### 3. Udio igrača u golovima tima
-Očekivani golovi igrača = **očekivani golovi tima × udio igrača u golovima tima**.
+- **The models find shortcuts.** On CIC-IDS2017 they rely on the size of the server's response and
+  on the initial TCP window, which partly identifies which machine sent the flow. On UNSW-NB15 the
+  three TTL features carry about half of the importance. Removing TTL barely hurts the trees, because
+  they switch to round-trip timing features, which are another trace of the network layout.
+- **The features themselves shift.** Seven of the ten features shared by both datasets point in the
+  opposite direction (attacks have larger values in one dataset and smaller in the other). A
+  classifier can tell the two datasets apart with ROC-AUC 1.000.
+- **Calibration only helps when nothing shifts.** Probabilities are already well calibrated on the
+  random CIC split. Under the time split, the UNSW prior shift or the cross-dataset test, a
+  calibrator fitted on validation data does not fix them.
+- **Choosing the threshold by cost pays off.** If a missed attack costs as much as 10 false alarms,
+  the cost-based threshold on calibrated probabilities beats the usual best-F1 threshold in 88% of
+  the runs (median cost 17% lower).
 
-Udio se računa iz stope po 90 minuta i očekivanih minuta svih igrača tima. Stopa kombinuje tri izvora:
-- statistiku iz UCL Fantasy igre (ove sezone),
-- **xG i xA iz domaće lige** (Understat, top 5 liga), koji su mnogo stabilniji od stvarnih golova,
-- prosjek pozicije, kao "ublažavanje" za igrače s malo minuta.
+## Data
 
-### 4. Minute i dostupnost
-Očekivane minute dolaze iz prosjeka minuta (UCL + liga) i statusa dostupnosti iz igre (*In contention*, *Unlikely to start*, povrede).
+- **CIC-IDS2017**, the corrected version by Engelen et al. (`CICIDS2017_improved`), which fixes
+  feature extraction and labelling errors in the original release.
+- **UNSW-NB15**, the official training and testing files.
 
----
+The datasets are not stored in this repository. Download links and exact steps are in
+[`docs/data.md`](docs/data.md). Put the files in `data/raw/cicids2017/` and `data/raw/unsw-nb15/`.
 
-## Izvori podataka
+Identifiers that leak the label (IP addresses, ports, timestamps, flow IDs) are removed before
+training. The splits are described in [`docs/split_protocol.md`](docs/split_protocol.md):
 
-| Izvor | Šta daje | Kako se skida |
+| Split | Train | Test |
 |---|---|---|
-| UCL Fantasy (`players_90_en_3.json`) | igrači, cijene, pozicije, bodovi, statistika, sljedeći protivnik, dostupnost | ručno iz browsera (vidi ispod) |
-| [Understat](https://understat.com) | xG, xA, minute u domaćoj ligi (EPL, La Liga, Bundesliga, Serie A, Ligue 1) | automatski, paket `understatapi` |
-| `data/team_ratings.csv` | ručna procjena jačine 36 timova | ručno |
+| `cic_random` | 70% of CIC-IDS2017 (stratified) | 15% of CIC-IDS2017 |
+| `cic_time` | Monday to Wednesday | Thursday and Friday |
+| `unsw_official` | official UNSW-NB15 training file | official testing file |
+| `unsw_official-nottl` | same, without the TTL features | same |
+| `cross_cic_to_unsw` / `cross_unsw_to_cic` | one dataset, 10 shared features | the other dataset |
 
----
+## Methods
 
-## Struktura projekta
+- **Models:** Logistic Regression (baseline), Random Forest, XGBoost, MLP.
+- **Tasks:** binary (normal vs. attack) and multiclass (attack type), evaluated separately.
+- **Metrics:** F1, PR-AUC, ROC-AUC, confusion matrices, false-positive rate.
+- **Explanations:** SHAP for the tree models, globally and for single flows.
+- **Shift test:** train on one dataset and test on the other, plus a feature-by-feature comparison.
+- **Extension:** probability calibration (Platt, isotonic, prior correction, temperature scaling)
+  and cost-sensitive alert thresholds.
 
-```
-├── data/
-│   ├── raw/                     # sirovi podaci (nije na GitHubu)
-│   ├── processed/               # očišćene tabele i predikcije
-│   └── team_ratings.csv         # ručni rejting timova
-├── src/
-│   ├── fetch.py                 # učitavanje UCL Fantasy JSON-a
-│   ├── clean.py                 # JSON -> tabela igrača
-│   ├── understat_fetch.py       # xG/xA iz domaćih liga
-│   ├── match_players.py         # spajanje UCL i Understat igrača po imenu
-│   ├── make_ratings_template.py # šablon za rejting timova
-│   ├── model.py                 # xPts model
-│   └── predict.py               # top 10 i predikcije po kolu
-├── app.py                       # Streamlit aplikacija (u izradi)
-└── requirements.txt
-```
+## Getting started
 
----
+We use Python 3.12. On Windows:
 
-## Pokretanje
-
-### Instalacija
-```bash
-python -m venv .venv
-.venv\Scripts\activate          # Windows
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### Prije svakog kola
+On macOS or Linux:
 
-**1. Skini podatke iz UCL Fantasy igre**
-
-UEFA blokira automatske zahtjeve, pa se ovaj korak radi ručno:
-1. Otvori UCL Fantasy u Chromeu, `Ctrl + Shift + I` → **Network** → **Fetch/XHR**
-2. Osvježi stranicu i nađi zahtjev `players_..._en_....json`
-3. Otvori njegov URL u novom tabu i sačuvaj ga (`Ctrl + S`) kao `data/raw/players.json`
-
-**2. Pokreni pipeline**
 ```bash
-python src/clean.py             # očisti UCL podatke
-python src/understat_fetch.py   # skini xG/xA iz liga
-python src/match_players.py     # spoji igrače
-python src/predict.py           # izračunaj xPts
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-`predict.py` ispisuje:
-- top 10 igrača po xPts
-- najbolje po pozicijama (GK, DEF, MID, FWD)
-- razlaganje xPts po kategorijama (golovi, asistencije, clean sheet…)
-- očekivane golove svake utakmice, kao provjeru realnosti modela
+## Running the pipeline
 
-i čuva:
-- `data/processed/predictions.csv`: sve kolone, za analizu
-- `data/processed/predictions_mdN.csv`: kratka lista za kolo N, za kasniju evaluaciju
+Run the steps in order from the repository root. Each step writes a `summary.md` next to its
+results.
 
-### Rejting timova
-Na početku sezone:
 ```bash
-python src/make_ratings_template.py
+# 1. preprocess, harmonise and split the data   -> data/processed/
+python src/preprocess_cicids2017.py
+python src/preprocess_unsw_nb15.py
+python src/harmonize.py
+python src/splits.py
+
+# 2. train and evaluate all models              -> models/, reports/results/
+python src/train.py --all --sample-frac 0.1
+
+# 3. SHAP explanations                          -> reports/shap/
+python src/explain.py
+
+# 4. cross-dataset shift test                   -> reports/shift/
+python src/shift_test.py
+python src/explain.py --splits cross_cic_to_unsw cross_unsw_to_cic
+
+# 5. calibration and cost thresholds            -> reports/extension/
+python src/extension.py
 ```
-pa u `data/team_ratings.csv` upiši rejting 1–100 za svaki tim. Ažuriraj ga kad se desi nešto bitno (povreda ključnog igrača, promjena trenera).
 
----
+`--sample-frac` sets the share of training rows (validation and test sets always stay full size).
+0.1 is enough for CIC-IDS2017 on a laptop. UNSW-NB15 is much smaller, so we trained it with
+`--sample-frac 1`. See [`docs/modeling.md`](docs/modeling.md) for all options.
 
-## Glavni parametri (`src/model.py`)
+Trained models and SHAP samples are not committed because of their size. The reports and figures are.
 
-| Parametar | Značenje |
+## Dashboard
+
+```bash
+streamlit run dashboard/app.py
+```
+
+It opens at http://localhost:8501 and has five pages:
+
+- **Overview:** headline results.
+- **Flow explorer:** an alert queue with the calibrated attack probability and a SHAP explanation
+  for each flow. A slider sets how many false alarms one missed attack is worth, and the alert
+  threshold moves with it.
+- **Models:** metrics and confusion matrices for every split and model.
+- **Shift test:** the cross-dataset results and the feature comparison.
+- **Calibration & cost:** reliability diagrams and cost curves.
+
+The flow explorer needs the models and SHAP samples from steps 2, 3 and 5 on the same machine.
+The other pages only read the committed reports. More in [`docs/dashboard.md`](docs/dashboard.md).
+
+## Tests
+
+```bash
+python tests/test_calibration_costs.py
+python tests/test_dashboard.py
+```
+
+Both run without pytest and without saved models.
+
+## Repository layout
+
+```
+data/        raw and processed data (not tracked)
+notebooks/   exploratory analysis of both datasets
+src/         preprocessing, training, evaluation, SHAP, shift test, calibration
+models/      trained models (not tracked)
+reports/     result tables and figures for every step
+dashboard/   Streamlit app
+docs/        data, splits, methods, findings and limitations
+tests/       checks for the calibration, cost and dashboard logic
+```
+
+## Documentation
+
+| File | Contents |
 |---|---|
-| `PTS` | pravila bodovanja UCL Fantasy igre |
-| `LEAGUE_AVG` | dugoročni prosjek golova po timu po utakmici |
-| `RATING_SPREAD` | koliko ručni rejting razdvaja jake i slabe timove |
-| `K_TEAM` | koliko "utakmica" vrijedi ručni rejting u odnosu na stvarne rezultate |
-| `K_PLAYER`, `K_NO_LEAGUE` | jačina ublažavanja stope igrača prema prosjeku pozicije |
-| `LEAGUE_WEIGHT` | težina minute u domaćoj ligi u odnosu na minutu u UCL-u |
+| [`docs/data.md`](docs/data.md) | where to get the data and why this version |
+| [`docs/split_protocol.md`](docs/split_protocol.md) | how the train, validation and test sets are built |
+| [`docs/assumptions.md`](docs/assumptions.md) | assumptions behind the preprocessing |
+| [`docs/modeling.md`](docs/modeling.md) | models, training options, saved files |
+| [`docs/explainability.md`](docs/explainability.md) | SHAP method and findings |
+| [`docs/shift_test.md`](docs/shift_test.md) | cross-dataset test and findings |
+| [`docs/calibration_costs.md`](docs/calibration_costs.md) | calibration, cost thresholds and findings |
+| [`docs/dashboard.md`](docs/dashboard.md) | dashboard pages and what they need |
+| [`docs/limitations.md`](docs/limitations.md) | data, bias, licences, privacy, deployment limits |
+| [`docs/literature.md`](docs/literature.md) | sources |
 
----
+## Limitations
 
-## Ograničenja
+All results come from offline tests on two public lab datasets, not from a real network. Both
+datasets were recorded in testbeds with a handful of attacker and victim machines, which is why
+the models can learn host and topology shortcuts. Any real deployment would need retraining and
+recalibration on local, labelled traffic. Details are in [`docs/limitations.md`](docs/limitations.md).
 
-- Understat pokriva samo top 5 liga, pa za igrače iz Portugala, Holandije, Belgije, Turske itd. model ima manje podataka.
-- Ručni rejting timova je subjektivan.
-- Model ne zna za najave sastava i rotaciju prije same utakmice.
-- UCL Fantasy podaci se skidaju ručno jer UEFA blokira skripte.
+## Team
 
----
-
-## Plan razvoja
-
-- [x] Čišćenje UCL Fantasy podataka
-- [x] Prvi xPts model
-- [x] Ručni rejting timova
-- [x] xG/xA iz domaćih liga (Understat)
-- [x] Kalibracija modela preko očekivanih golova po utakmici
-- [ ] Backtest: poređenje predikcija sa stvarnim bodovima po kolu
-- [ ] Streamlit aplikacija s filterima (pozicija, cijena)
-- [ ] Automatsko pokretanje preko GitHub Actions
-- [ ] ML model (LightGBM) kad bude dovoljno podataka
-
----
-
-## Autor
-
-Bakir Bašić, student Data Science and Artificial Intelligence, Elektrotehnički fakultet Sarajevo
+- Bakir Bašić
+- Emir Krivdić
