@@ -1,3 +1,7 @@
+
+
+https://github.com/user-attachments/assets/5df6408a-d730-4859-89f8-cf7f06dd938e
+
 # Explainable AI for Network Intrusion Detection
 
 Course project for MLST (Machine Learning: Supervised Techniques), 2026/2027.
