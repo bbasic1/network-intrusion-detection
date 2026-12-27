@@ -1,7 +1,3 @@
-
-
-https://github.com/user-attachments/assets/5df6408a-d730-4859-89f8-cf7f06dd938e
-
 # Explainable AI for Network Intrusion Detection
 
 Course project for MLST (Machine Learning: Supervised Techniques), 2026/2027.
@@ -15,6 +11,14 @@ period or another network?
 
 Short answer: within one dataset the models look almost perfect, but they lean on features that
 describe the lab network rather than the attack. On a different network they fall apart.
+
+**Report:** [`docs/report.pdf`](docs/report.pdf)
+
+## Demo
+
+A three-minute walkthrough of the dashboard:
+
+https://github.com/user-attachments/assets/5df6408a-d730-4859-89f8-cf7f06dd938e
 
 ## Results at a glance
 
@@ -44,7 +48,7 @@ What we learned from the explanations and the extension:
   calibrator fitted on validation data does not fix them.
 - **Choosing the threshold by cost pays off.** If a missed attack costs as much as 10 false alarms,
   the cost-based threshold on calibrated probabilities beats the usual best-F1 threshold in 88% of
-  the runs (median cost 17% lower).
+  the runs within one dataset (14 of 16, median cost 17% lower).
 
 ## Data
 
@@ -107,7 +111,10 @@ python src/harmonize.py
 python src/splits.py
 
 # 2. train and evaluate all models              -> models/, reports/results/
-python src/train.py --all --sample-frac 0.1
+python src/train.py --split cic_random --sample-frac 0.1
+python src/train.py --split cic_time --sample-frac 0.1
+python src/train.py --split unsw_official --sample-frac 1
+python src/train.py --split unsw_official --drop-ttl --sample-frac 1
 
 # 3. SHAP explanations                          -> reports/shap/
 python src/explain.py

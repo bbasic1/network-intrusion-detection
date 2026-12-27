@@ -5,7 +5,7 @@
 ### 1. CICIDS2017_improved
 * **Download URL:** https://intrusion-detection.distrinet-research.be/CNS2022/Datasets/
 * **Main Project Webpage (Paper, GitHub & Tools):** https://intrusion-detection.distrinet-research.be/WTMC2021/
-* **Why This Version Was Chosen:** We also considered using the original (non-improved) CIC-IDS-2017 release, initially thinking it might be noticeably smaller and easier to train on a laptop. However, we decided against laptop-only training, the original dataset is not significantly smaller than the improved release, and `CICIDS2017_improved` fixes major CICFlowMeter feature-extraction and flow-labeling errors out of the box.
+* **Why This Version Was Chosen:** We also considered the original (non-improved) CIC-IDS-2017 release, thinking it might be noticeably smaller and easier to train on a laptop. It is not significantly smaller, and `CICIDS2017_improved` fixes major CICFlowMeter feature-extraction and flow-labeling errors out of the box.
 
 ### 2. UNSW-NB15
 * **Download URL (Full Repository):** https://unsw-my.sharepoint.com/personal/z5025758_ad_unsw_edu_au/_layouts/15/onedrive.aspx?id=%2Fpersonal%2Fz5025758%5Fad%5Funsw%5Fedu%5Fau%2FDocuments%2FUNSW%2DNB15%20dataset&ga=1
