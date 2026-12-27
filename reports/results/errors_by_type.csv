@@ -1,0 +1,169 @@
+split,model,type,is_attack,n_test,flagged,flagged_share
+cic_random,logreg,Attempted,1,1363,1147,0.8415
+cic_random,logreg,BENIGN,0,213572,1407,0.0066
+cic_random,logreg,Botnet,1,111,3,0.027
+cic_random,logreg,DDoS,1,14272,14272,1.0
+cic_random,logreg,DoS GoldenEye,1,1135,891,0.785
+cic_random,logreg,DoS Hulk,1,23770,23710,0.9975
+cic_random,logreg,DoS Slowhttptest,1,261,234,0.8966
+cic_random,logreg,DoS Slowloris,1,579,566,0.9775
+cic_random,logreg,FTP-Patator,1,596,557,0.9346
+cic_random,logreg,Infiltration - Portscan,1,919,790,0.8596
+cic_random,logreg,Other,1,7,2,0.2857
+cic_random,logreg,Portscan,1,236,225,0.9534
+cic_random,logreg,SSH-Patator,1,444,72,0.1622
+cic_random,logreg,WebAttack,1,15,3,0.2
+cic_random,rf,Attempted,1,1363,1332,0.9773
+cic_random,rf,BENIGN,0,213572,78,0.0004
+cic_random,rf,Botnet,1,111,108,0.973
+cic_random,rf,DDoS,1,14272,14272,1.0
+cic_random,rf,DoS GoldenEye,1,1135,1129,0.9947
+cic_random,rf,DoS Hulk,1,23770,23769,1.0
+cic_random,rf,DoS Slowhttptest,1,261,259,0.9923
+cic_random,rf,DoS Slowloris,1,579,576,0.9948
+cic_random,rf,FTP-Patator,1,596,596,1.0
+cic_random,rf,Infiltration - Portscan,1,919,897,0.9761
+cic_random,rf,Other,1,7,0,0.0
+cic_random,rf,Portscan,1,236,233,0.9873
+cic_random,rf,SSH-Patator,1,444,436,0.982
+cic_random,rf,WebAttack,1,15,11,0.7333
+cic_random,xgb,Attempted,1,1363,1320,0.9685
+cic_random,xgb,BENIGN,0,213572,60,0.0003
+cic_random,xgb,Botnet,1,111,109,0.982
+cic_random,xgb,DDoS,1,14272,14272,1.0
+cic_random,xgb,DoS GoldenEye,1,1135,1133,0.9982
+cic_random,xgb,DoS Hulk,1,23770,23770,1.0
+cic_random,xgb,DoS Slowhttptest,1,261,257,0.9847
+cic_random,xgb,DoS Slowloris,1,579,579,1.0
+cic_random,xgb,FTP-Patator,1,596,596,1.0
+cic_random,xgb,Infiltration - Portscan,1,919,898,0.9771
+cic_random,xgb,Other,1,7,0,0.0
+cic_random,xgb,Portscan,1,236,234,0.9915
+cic_random,xgb,SSH-Patator,1,444,438,0.9865
+cic_random,xgb,WebAttack,1,15,11,0.7333
+cic_random,mlp,Attempted,1,1363,1320,0.9685
+cic_random,mlp,BENIGN,0,213572,153,0.0007
+cic_random,mlp,Botnet,1,111,102,0.9189
+cic_random,mlp,DDoS,1,14272,14272,1.0
+cic_random,mlp,DoS GoldenEye,1,1135,1123,0.9894
+cic_random,mlp,DoS Hulk,1,23770,23770,1.0
+cic_random,mlp,DoS Slowhttptest,1,261,258,0.9885
+cic_random,mlp,DoS Slowloris,1,579,573,0.9896
+cic_random,mlp,FTP-Patator,1,596,596,1.0
+cic_random,mlp,Infiltration - Portscan,1,919,882,0.9597
+cic_random,mlp,Other,1,7,0,0.0
+cic_random,mlp,Portscan,1,236,231,0.9788
+cic_random,mlp,SSH-Patator,1,444,437,0.9842
+cic_random,mlp,WebAttack,1,15,10,0.6667
+cic_time,logreg,Attempted,1,3180,0,0.0
+cic_time,logreg,BENIGN,0,500415,3979,0.008
+cic_time,logreg,Botnet,1,736,0,0.0
+cic_time,logreg,DDoS,1,95144,95123,0.9998
+cic_time,logreg,Infiltration - Portscan,1,6123,3131,0.5114
+cic_time,logreg,Other,1,36,3,0.0833
+cic_time,logreg,Portscan,1,1572,811,0.5159
+cic_time,logreg,WebAttack,1,104,0,0.0
+cic_time,rf,Attempted,1,3180,2,0.0006
+cic_time,rf,BENIGN,0,500415,150,0.0003
+cic_time,rf,Botnet,1,736,0,0.0
+cic_time,rf,DDoS,1,95144,95100,0.9995
+cic_time,rf,Infiltration - Portscan,1,6123,0,0.0
+cic_time,rf,Other,1,36,1,0.0278
+cic_time,rf,Portscan,1,1572,92,0.0585
+cic_time,rf,WebAttack,1,104,1,0.0096
+cic_time,xgb,Attempted,1,3180,1,0.0003
+cic_time,xgb,BENIGN,0,500415,132,0.0003
+cic_time,xgb,Botnet,1,736,0,0.0
+cic_time,xgb,DDoS,1,95144,95050,0.999
+cic_time,xgb,Infiltration - Portscan,1,6123,53,0.0087
+cic_time,xgb,Other,1,36,0,0.0
+cic_time,xgb,Portscan,1,1572,104,0.0662
+cic_time,xgb,WebAttack,1,104,1,0.0096
+cic_time,mlp,Attempted,1,3180,0,0.0
+cic_time,mlp,BENIGN,0,500415,339,0.0007
+cic_time,mlp,Botnet,1,736,0,0.0
+cic_time,mlp,DDoS,1,95144,76725,0.8064
+cic_time,mlp,Infiltration - Portscan,1,6123,105,0.0171
+cic_time,mlp,Other,1,36,1,0.0278
+cic_time,mlp,Portscan,1,1572,84,0.0534
+cic_time,mlp,WebAttack,1,104,5,0.0481
+unsw_official,logreg,Analysis,1,294,262,0.8912
+unsw_official,logreg,Backdoor,1,70,68,0.9714
+unsw_official,logreg,DoS,1,1186,1131,0.9536
+unsw_official,logreg,Exploits,1,7085,6857,0.9678
+unsw_official,logreg,Fuzzers,1,4335,3861,0.8907
+unsw_official,logreg,Generic,1,3381,3372,0.9973
+unsw_official,logreg,Normal,0,33755,10965,0.3248
+unsw_official,logreg,Reconnaissance,1,2224,2218,0.9973
+unsw_official,logreg,Shellcode,1,365,360,0.9863
+unsw_official,logreg,Worms,1,43,43,1.0
+unsw_official,rf,Analysis,1,294,292,0.9932
+unsw_official,rf,Backdoor,1,70,70,1.0
+unsw_official,rf,DoS,1,1186,1184,0.9983
+unsw_official,rf,Exploits,1,7085,7063,0.9969
+unsw_official,rf,Fuzzers,1,4335,4061,0.9368
+unsw_official,rf,Generic,1,3381,3381,1.0
+unsw_official,rf,Normal,0,33755,9964,0.2952
+unsw_official,rf,Reconnaissance,1,2224,2223,0.9996
+unsw_official,rf,Shellcode,1,365,363,0.9945
+unsw_official,rf,Worms,1,43,43,1.0
+unsw_official,xgb,Analysis,1,294,274,0.932
+unsw_official,xgb,Backdoor,1,70,69,0.9857
+unsw_official,xgb,DoS,1,1186,1181,0.9958
+unsw_official,xgb,Exploits,1,7085,7033,0.9927
+unsw_official,xgb,Fuzzers,1,4335,3804,0.8775
+unsw_official,xgb,Generic,1,3381,3380,0.9997
+unsw_official,xgb,Normal,0,33755,8520,0.2524
+unsw_official,xgb,Reconnaissance,1,2224,2223,0.9996
+unsw_official,xgb,Shellcode,1,365,361,0.989
+unsw_official,xgb,Worms,1,43,43,1.0
+unsw_official,mlp,Analysis,1,294,294,1.0
+unsw_official,mlp,Backdoor,1,70,70,1.0
+unsw_official,mlp,DoS,1,1186,1178,0.9933
+unsw_official,mlp,Exploits,1,7085,7043,0.9941
+unsw_official,mlp,Fuzzers,1,4335,3639,0.8394
+unsw_official,mlp,Generic,1,3381,3378,0.9991
+unsw_official,mlp,Normal,0,33755,9890,0.293
+unsw_official,mlp,Reconnaissance,1,2224,2215,0.996
+unsw_official,mlp,Shellcode,1,365,362,0.9918
+unsw_official,mlp,Worms,1,43,43,1.0
+unsw_official-nottl,logreg,Analysis,1,294,288,0.9796
+unsw_official-nottl,logreg,Backdoor,1,70,66,0.9429
+unsw_official-nottl,logreg,DoS,1,1186,1132,0.9545
+unsw_official-nottl,logreg,Exploits,1,7085,6862,0.9685
+unsw_official-nottl,logreg,Fuzzers,1,4335,3286,0.758
+unsw_official-nottl,logreg,Generic,1,3381,3352,0.9914
+unsw_official-nottl,logreg,Normal,0,33755,13291,0.3937
+unsw_official-nottl,logreg,Reconnaissance,1,2224,2193,0.9861
+unsw_official-nottl,logreg,Shellcode,1,365,361,0.989
+unsw_official-nottl,logreg,Worms,1,43,43,1.0
+unsw_official-nottl,rf,Analysis,1,294,289,0.983
+unsw_official-nottl,rf,Backdoor,1,70,70,1.0
+unsw_official-nottl,rf,DoS,1,1186,1179,0.9941
+unsw_official-nottl,rf,Exploits,1,7085,7028,0.992
+unsw_official-nottl,rf,Fuzzers,1,4335,3909,0.9017
+unsw_official-nottl,rf,Generic,1,3381,3379,0.9994
+unsw_official-nottl,rf,Normal,0,33755,9102,0.2696
+unsw_official-nottl,rf,Reconnaissance,1,2224,2222,0.9991
+unsw_official-nottl,rf,Shellcode,1,365,363,0.9945
+unsw_official-nottl,rf,Worms,1,43,43,1.0
+unsw_official-nottl,xgb,Analysis,1,294,275,0.9354
+unsw_official-nottl,xgb,Backdoor,1,70,70,1.0
+unsw_official-nottl,xgb,DoS,1,1186,1173,0.989
+unsw_official-nottl,xgb,Exploits,1,7085,7005,0.9887
+unsw_official-nottl,xgb,Fuzzers,1,4335,3731,0.8607
+unsw_official-nottl,xgb,Generic,1,3381,3379,0.9994
+unsw_official-nottl,xgb,Normal,0,33755,9527,0.2822
+unsw_official-nottl,xgb,Reconnaissance,1,2224,2218,0.9973
+unsw_official-nottl,xgb,Shellcode,1,365,363,0.9945
+unsw_official-nottl,xgb,Worms,1,43,43,1.0
+unsw_official-nottl,mlp,Analysis,1,294,293,0.9966
+unsw_official-nottl,mlp,Backdoor,1,70,70,1.0
+unsw_official-nottl,mlp,DoS,1,1186,1161,0.9789
+unsw_official-nottl,mlp,Exploits,1,7085,6999,0.9879
+unsw_official-nottl,mlp,Fuzzers,1,4335,3805,0.8777
+unsw_official-nottl,mlp,Generic,1,3381,3369,0.9965
+unsw_official-nottl,mlp,Normal,0,33755,9176,0.2718
+unsw_official-nottl,mlp,Reconnaissance,1,2224,2218,0.9973
+unsw_official-nottl,mlp,Shellcode,1,365,364,0.9973
+unsw_official-nottl,mlp,Worms,1,43,43,1.0

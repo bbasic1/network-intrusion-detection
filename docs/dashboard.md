@@ -22,8 +22,8 @@ Run it from the repo root; it opens at http://localhost:8501. Nothing is trained
 
 ## What the flow explorer needs
 
-These files are not committed (they are large or binary), so the explorer works on the machine
-that ran the pipeline:
+These files are not committed (they are large or binary). Run the pipeline, or unpack
+`trained-models.zip` from the GitHub Releases page in the repo root:
 
 | file | written by |
 |---|---|

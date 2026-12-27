@@ -12,6 +12,7 @@ separately.
 | `src/evaluate.py` | Metrics (F1, PR-AUC, ROC-AUC, FPR, confusion matrix) and plots |
 | `src/train.py` | Command-line entry point: loads a split, trains, evaluates, saves everything |
 | `src/report.py` | Collects all runs into `reports/results/summary.md` and comparison plots |
+| `src/error_analysis.py` | Share of flagged flows per attack type for the binary models, in `reports/results/errors_by_type.csv` |
 
 ## Running
 

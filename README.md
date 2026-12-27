@@ -115,6 +115,7 @@ python src/train.py --split cic_random --sample-frac 0.1
 python src/train.py --split cic_time --sample-frac 0.1
 python src/train.py --split unsw_official --sample-frac 1
 python src/train.py --split unsw_official --drop-ttl --sample-frac 1
+python src/error_analysis.py
 
 # 3. SHAP explanations                          -> reports/shap/
 python src/explain.py
@@ -133,6 +134,19 @@ python src/extension.py
 
 Trained models and SHAP samples are not committed because of their size. The reports and figures are.
 
+### Using our trained models
+
+To skip training, download `trained-models.zip` from
+[Releases](https://github.com/bbasic1/network-intrusion-detection/releases) and unpack it in the
+repository root. It holds the trained models, their calibrators, the SHAP samples and the test
+predictions, which is everything the dashboard needs. The datasets are not included.
+
+```powershell
+Expand-Archive trained-models.zip -DestinationPath .
+```
+
+On macOS or Linux: `unzip trained-models.zip`.
+
 ## Dashboard
 
 ```bash
@@ -149,7 +163,8 @@ It opens at http://localhost:8501 and has five pages:
 - **Shift test:** the cross-dataset results and the feature comparison.
 - **Calibration & cost:** reliability diagrams and cost curves.
 
-The flow explorer needs the models and SHAP samples from steps 2, 3 and 5 on the same machine.
+The flow explorer needs the models and SHAP samples, either from steps 2, 3 and 5 or from
+`trained-models.zip` (see [Using our trained models](#using-our-trained-models)).
 The other pages only read the committed reports. More in [`docs/dashboard.md`](docs/dashboard.md).
 
 ## Tests
